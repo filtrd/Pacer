@@ -175,7 +175,9 @@ class MainActivity : Activity() {
             orientation = RadioGroup.HORIZONTAL
             val km = RadioButton(this@MainActivity).apply { text = "Kilometres"; setTextColor(Color.rgb(45, 50, 52)); id = View.generateViewId(); styleChoice(this) }
             val miles = RadioButton(this@MainActivity).apply { text = "Miles"; setTextColor(Color.rgb(45, 50, 52)); id = View.generateViewId(); styleChoice(this) }
-            addView(km)
+            addView(km, RadioGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                marginEnd = dp(24)
+            })
             addView(miles)
             check(if (distanceUnit == "miles") miles.id else km.id)
             setOnCheckedChangeListener { group, checkedId ->
