@@ -26,6 +26,7 @@ import android.widget.Toast
 
 class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("pacer", MODE_PRIVATE) }
+    private val accentColor = Color.rgb(163, 101, 80)
     private lateinit var timeEnabled: CheckBox
     private lateinit var distanceEnabled: CheckBox
     private lateinit var announceTime: CheckBox
@@ -383,7 +384,7 @@ class MainActivity : Activity() {
     private fun styleChoice(view: android.widget.CompoundButton) {
         view.buttonTintList = android.content.res.ColorStateList(
             arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-            intArrayOf(Color.rgb(55, 76, 78), Color.rgb(239, 241, 242))
+            intArrayOf(accentColor, Color.rgb(239, 241, 242))
         )
     }
 
@@ -519,7 +520,7 @@ class MainActivity : Activity() {
         isAllCaps = false
         textSize = 16f
         setTextColor(Color.WHITE)
-        background = rounded(Color.rgb(55, 76, 78), 14)
+        background = rounded(accentColor, 14)
         setPadding(0, dp(16), 0, dp(16))
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(80)).apply {
             bottomMargin = dp(10)
