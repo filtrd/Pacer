@@ -131,10 +131,16 @@ class MainActivity : Activity() {
         announceDistance = option("Distance", "announceDistance")
         announcePace = option("Avg pace", "announcePace")
         paceTargetEnabled = option("Pace warning", "paceTargetEnabled")
-        included.addView(announceTime)
-        included.addView(announceDistance)
-        included.addView(announcePace)
-        included.addView(paceTargetEnabled)
+        included.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(announceTime, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(announceDistance, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        })
+        included.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(announcePace, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(paceTargetEnabled, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        })
         root.addView(included)
         section(root, "Announcements Intervals")
 
