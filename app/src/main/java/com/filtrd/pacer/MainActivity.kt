@@ -100,7 +100,7 @@ class MainActivity : Activity() {
         root.addView(stats)
         root.addView(space(32))
         root.addView(label("ANNOUNCEMENTS", 12f, Color.LTGRAY))
-        val included = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val included = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         announceTime = option("Time", "announceTime")
         announceDistance = option("Distance", "announceDistance")
         announcePace = option("Avg pace", "announcePace")
