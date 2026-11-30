@@ -31,8 +31,9 @@ class MainActivity : Activity() {
     private lateinit var distanceStat: TextView
     private lateinit var paceStat: TextView
     private lateinit var startButton: Button
-    private lateinit var pauseButton: Button
     private lateinit var stopButton: Button
+    private lateinit var clearButton: Button
+    private var hasStats = false
     private lateinit var receiver: BroadcastReceiver
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,14 +45,17 @@ class MainActivity : Activity() {
             override fun onReceive(context: Context, intent: Intent) {
                 when (intent.action) {
                     RunService.ACTION_UPDATE -> {
+                        hasStats = true
                         timeStat.text = intent.getStringExtra("time") ?: "00:00"
                         distanceStat.text = intent.getStringExtra("distance") ?: "0.00 km"
                         paceStat.text = intent.getStringExtra("pace") ?: "--:-- /km"
                     }
-                    RunService.ACTION_STATE -> updateButtons(
-                        intent.getBooleanExtra("running", false),
-                        intent.getBooleanExtra("paused", false)
-                    )
+                    RunService.ACTION_STATE -> {
+                        val running = intent.getBooleanExtra("running", false)
+                        val paused = intent.getBooleanExtra("paused", false)
+                        if (running) hasStats = true
+                        updateButtons(running, paused)
+                    }
                 }
             }
         }
@@ -115,20 +119,28 @@ class MainActivity : Activity() {
         root.addView(space(24))
 
         startButton = button("Start")
-        pauseButton = button("Pause").apply { isEnabled = false }
         stopButton = button("Stop").apply { isEnabled = false }
+        clearButton = button("Clear").apply { isEnabled = false }
         root.addView(startButton)
-        root.addView(pauseButton)
         root.addView(stopButton)
+        root.addView(clearButton)
 
-        startButton.setOnClickListener { startRun() }
-        pauseButton.setOnClickListener {
-            val action = if (prefs.getBoolean("paused", false)) RunService.ACTION_RESUME else RunService.ACTION_PAUSE
-            startService(Intent(this, RunService::class.java).setAction(action))
+        startButton.setOnClickListener {
+            if (prefs.getBoolean("running", false)) {
+                val action = if (prefs.getBoolean("paused", false)) RunService.ACTION_RESUME else RunService.ACTION_PAUSE
+                startService(Intent(this, RunService::class.java).setAction(action))
+            } else startRun()
         }
         stopButton.setOnClickListener {
             startService(Intent(this, RunService::class.java).setAction(RunService.ACTION_STOP))
             updateButtons(false, false)
+        }
+        clearButton.setOnClickListener {
+            timeStat.text = "00:00"
+            distanceStat.text = "0.00 km"
+            paceStat.text = "--:-- /km"
+            hasStats = false
+            clearButton.isEnabled = false
         }
     }
 
@@ -186,10 +198,13 @@ class MainActivity : Activity() {
     }
 
     private fun updateButtons(running: Boolean, paused: Boolean) {
-        startButton.isEnabled = !running
-        pauseButton.isEnabled = running
-        pauseButton.text = if (paused) "Resume" else "Pause"
+        startButton.text = when {
+            running && !paused -> "Pause"
+            running && paused -> "Resume"
+            else -> "Start"
+        }
         stopButton.isEnabled = running
+        clearButton.isEnabled = !running && hasStats
     }
 
     private fun stat(parent: LinearLayout, value: String, caption: String): TextView {
