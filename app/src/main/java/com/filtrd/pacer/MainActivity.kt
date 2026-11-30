@@ -125,7 +125,7 @@ class MainActivity : Activity() {
         }
         root.addView(unitOptions)
         root.addView(space(12))
-        root.addView(label("ANNOUNCEMENTS", 12f, Color.LTGRAY))
+        root.addView(label("VOICE ANNOUNCEMENTS", 12f, Color.LTGRAY))
         val included = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         announceTime = option("Time", "announceTime")
         announceDistance = option("Distance", "announceDistance")
