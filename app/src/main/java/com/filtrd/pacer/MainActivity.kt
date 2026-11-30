@@ -139,7 +139,7 @@ class MainActivity : Activity() {
         }
         val settingsContent = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(4), 0, dp(12))
+            setPadding(0, 0, 0, dp(12))
         }
         settingsPanel.addView(settingsContent)
         root.addView(runContent)
@@ -166,7 +166,8 @@ class MainActivity : Activity() {
         runContent.addView(stats)
         runContent.addView(space(12))
         settingsContent.addView(label("SETTINGS", 12f, Color.rgb(90, 105, 108)).apply {
-            setPadding(0, dp(8), 0, dp(8))
+            letterSpacing = 0.18f
+            setPadding(0, dp(2), 0, dp(28))
         })
         section(settingsContent, "Distance Units")
         distanceUnit = prefs.getString("distanceUnit", "km") ?: "km"
