@@ -18,8 +18,6 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.ArrayAdapter
-import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 
@@ -28,7 +26,6 @@ class MainActivity : Activity() {
     private lateinit var timeEnabled: CheckBox
     private lateinit var distanceEnabled: CheckBox
     private lateinit var timeInput: EditText
-    private lateinit var timeUnit: Spinner
     private lateinit var distanceInput: EditText
     private lateinit var timeStat: TextView
     private lateinit var distanceStat: TextView
@@ -105,14 +102,13 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE)
             isChecked = prefs.getBoolean("timeEnabled", true)
         }
-        timeInput = input(prefs.getString("timeInterval", "5") ?: "5")
-        timeUnit = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_item, listOf("minutes", "seconds")).also {
-                it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-            }
-            setSelection(if (prefs.getString("timeUnit", "minutes") == "seconds") 1 else 0)
-        }
-        root.addView(intervalRow(timeEnabled, timeInput, timeUnit))
+        val savedInterval = prefs.getString("timeInterval", "5") ?: "5"
+        val savedUnit = prefs.getString("timeUnit", "minutes") ?: "minutes"
+        val totalSeconds = savedInterval.toLongOrNull()?.let {
+            if (savedUnit == "seconds") it else it * 60
+        } ?: 300L
+        timeInput = input("%02d:%02d".format(totalSeconds / 60, totalSeconds % 60))
+        root.addView(intervalRow(timeEnabled, timeInput))
 
         distanceEnabled = CheckBox(this).apply {
             text = "Every"
@@ -149,26 +145,30 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun intervalRow(check: CheckBox, input: EditText, unit: View) =
+    private fun intervalRow(check: CheckBox, input: EditText, unit: View? = null) =
         LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(check)
-            addView(input, LinearLayout.LayoutParams(dp(76), dp(48)).apply {
+            addView(input, LinearLayout.LayoutParams(dp(if (unit == null) 100 else 76), dp(48)).apply {
                 leftMargin = dp(12)
                 rightMargin = dp(8)
             })
-            addView(unit, LinearLayout.LayoutParams(dp(110), dp(48)))
+            unit?.let { addView(it, LinearLayout.LayoutParams(dp(110), dp(48))) }
         }
 
     private fun startRun() {
-        val intervalValue = timeInput.text.toString().toLongOrNull() ?: 0
-        val intervalSeconds = intervalValue * if (timeUnit.selectedItemPosition == 1) 1 else 60
+        val timeParts = timeInput.text.toString().trim().split(":")
+        val minutes = timeParts.getOrNull(0)?.toLongOrNull()
+        val seconds = timeParts.getOrNull(1)?.toLongOrNull()
+        val intervalSeconds = if (timeParts.size == 2 && minutes != null && seconds != null &&
+            minutes >= 0 && minutes <= Long.MAX_VALUE / 60 && seconds in 0..59
+        ) minutes * 60 + seconds else 0L
         val kilometres = distanceInput.text.toString().toFloatOrNull() ?: 0f
-        if ((timeEnabled.isChecked && intervalValue <= 0) ||
+        if ((timeEnabled.isChecked && intervalSeconds <= 0) ||
             (distanceEnabled.isChecked && kilometres <= 0f) ||
             (!timeEnabled.isChecked && !distanceEnabled.isChecked)
         ) {
-            Toast.makeText(this, "Set at least one valid interval.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Use MM:SS and set at least one valid interval.", Toast.LENGTH_SHORT).show()
             return
         }
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
@@ -184,8 +184,8 @@ class MainActivity : Activity() {
             .putBoolean("hasStats", true)
             .putBoolean("timeEnabled", timeEnabled.isChecked)
             .putBoolean("distanceEnabled", distanceEnabled.isChecked)
-            .putString("timeInterval", timeInput.text.toString())
-            .putString("timeUnit", if (timeUnit.selectedItemPosition == 1) "seconds" else "minutes")
+            .putString("timeInterval", "%02d:%02d".format(intervalSeconds / 60, intervalSeconds % 60))
+            .remove("timeUnit")
             .putString("distanceInterval", distanceInput.text.toString())
             .apply()
         val intent = Intent(this, RunService::class.java).setAction(RunService.ACTION_START)
