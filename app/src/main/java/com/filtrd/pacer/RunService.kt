@@ -44,6 +44,9 @@ class RunService : Service(), LocationListener {
     private var lastLocation: Location? = null
     private var timeInterval = 0L
     private var distanceInterval = 0.0
+    private var announceTime = true
+    private var announceDistance = true
+    private var announcePace = true
     private var nextTime = 0L
     private var nextDistance = 0.0
 
@@ -73,6 +76,9 @@ class RunService : Service(), LocationListener {
                     intent.getLongExtra("timeSeconds", 300) * 1000L else 0L
                 distanceInterval = if (intent.getBooleanExtra("distanceEnabled", false))
                     intent.getFloatExtra("distanceKm", 1f).toDouble() else 0.0
+                announceTime = intent.getBooleanExtra("announceTime", true)
+                announceDistance = intent.getBooleanExtra("announceDistance", true)
+                announcePace = intent.getBooleanExtra("announcePace", true)
                 startForeground(NOTIFICATION_ID, notification("Waiting for GPS"))
                 beginRun()
             }
@@ -176,12 +182,16 @@ class RunService : Service(), LocationListener {
     private fun speakUpdate() {
         if (!ttsReady) return
         val seconds = elapsed() / 1000
-        val timeText = (seconds / 60).toString() + " minutes " + (seconds % 60) + " seconds"
         val km = distance / 1000.0
         val pace = if (km > 0.02) elapsed().toDouble() / 60_000.0 / km else 0.0
-        val paceText = if (pace > 0) "Average pace " + pace.toInt() + " minutes " +
-            ((pace * 60).toInt() % 60) + " seconds per kilometre." else "Pace not available yet."
-        tts?.speak(timeText + ". " + "%.2f".format(Locale.US, km) + " kilometres. " + paceText,
+        val parts = mutableListOf<String>()
+        if (announceTime) parts.add((seconds / 60).toString() + " minutes " + (seconds % 60) + " seconds")
+        if (announceDistance) parts.add("%.2f".format(Locale.US, km) + " kilometres")
+        if (announcePace) {
+            parts.add(if (pace > 0) "Average pace " + pace.toInt() + " minutes " +
+                ((pace * 60).toInt() % 60) + " seconds per kilometre" else "Pace not available yet")
+        }
+        if (parts.isNotEmpty()) tts?.speak(parts.joinToString(". ") + ".",
             TextToSpeech.QUEUE_FLUSH, null, "pacer_update")
     }
 
