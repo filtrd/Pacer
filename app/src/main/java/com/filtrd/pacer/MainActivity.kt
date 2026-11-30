@@ -75,7 +75,6 @@ class MainActivity : Activity() {
                         currentPace = intent.getStringExtra("pace") ?: currentPace
                         timeStat.text = currentTime
                         elapsedStat.text = currentElapsedTime
-                pausedStat.text = currentPausedTime
                         pausedStat.text = currentPausedTime
                         distanceStat.text = currentDistance
                         paceStat.text = currentPace
