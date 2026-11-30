@@ -146,7 +146,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             timeStat = stat(this, "00:00", "RUN TIME")
             addView(space(16))
-            pausedStat = stat(this, "00:00", "PAUSED TIME")
+            pausedStat = stat(this, "00:00", "PAUSED TIME", true)
             addView(space(16))
             elapsedStat = stat(this, "00:00", "ELAPSED TIME")
             addView(space(16))
@@ -478,15 +478,15 @@ class MainActivity : Activity() {
         stopButton.visibility = if (running || hasStats) View.VISIBLE else View.GONE
     }
 
-    private fun stat(parent: LinearLayout, value: String, caption: String): TextView {
+    private fun stat(parent: LinearLayout, value: String, caption: String, small: Boolean = false): TextView {
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, 0, dp(8), 0)
         }
-        val number = label(value, 40f, Color.WHITE).apply { gravity = Gravity.CENTER }
+        val number = label(value, if (small) 16f else 40f, if (small) Color.GRAY else Color.WHITE).apply { gravity = Gravity.CENTER }
         column.gravity = Gravity.CENTER
         column.addView(number)
-        column.addView(label(caption, 10f, Color.GRAY).apply { gravity = Gravity.CENTER })
+        column.addView(label(caption, if (small) 9f else 10f, Color.GRAY).apply { gravity = Gravity.CENTER })
         parent.addView(column, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         return number
     }
