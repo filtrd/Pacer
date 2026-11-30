@@ -132,7 +132,6 @@ class MainActivity : Activity() {
             paceStat.text = "--:-- /km"
             updateButtons(false, false)
         }
-        }
     }
 
     private fun intervalRow(check: CheckBox, input: EditText, unit: String) =
