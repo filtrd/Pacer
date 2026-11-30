@@ -246,7 +246,7 @@ class MainActivity : Activity() {
                 bottomMargin = dp(12)
             }
         })
-        root.addView(label(title, 12f, Color.LTGRAY))
+        root.addView(label(title.uppercase(java.util.Locale.ROOT), 12f, Color.LTGRAY))
     }
 
     private fun paceUnit() = if (distanceUnit == "miles") " /mile" else " /km"
