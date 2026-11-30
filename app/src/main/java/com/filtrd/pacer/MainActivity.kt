@@ -166,14 +166,16 @@ class MainActivity : Activity() {
             paceTargetValue.text = formatInterval(step + 179) + " /km"
         })
         val targetRow = LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
+            orientation = LinearLayout.VERTICAL
             addView(label("Target", 14f, Color.LTGRAY))
-            addView(paceTargetSlider, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
-                leftMargin = dp(8)
-                rightMargin = dp(12)
-            })
-            addView(paceTargetValue, LinearLayout.LayoutParams(dp(88), dp(48)).apply {
+            addView(LinearLayout(this@MainActivity).apply {
                 gravity = Gravity.CENTER_VERTICAL
+                addView(paceTargetSlider, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                    rightMargin = dp(12)
+                })
+                addView(paceTargetValue, LinearLayout.LayoutParams(dp(88), dp(48)).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                })
             })
         }
         root.addView(targetRow)
@@ -214,14 +216,16 @@ class MainActivity : Activity() {
 
     private fun sliderRow(check: CheckBox, slider: SeekBar, value: TextView) =
         LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
+            orientation = LinearLayout.VERTICAL
             addView(check)
-            addView(slider, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
-                leftMargin = dp(8)
-                rightMargin = dp(12)
-            })
-            addView(value, LinearLayout.LayoutParams(dp(64), dp(48)).apply {
+            addView(LinearLayout(this@MainActivity).apply {
                 gravity = Gravity.CENTER_VERTICAL
+                addView(slider, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                    rightMargin = dp(12)
+                })
+                addView(value, LinearLayout.LayoutParams(dp(64), dp(48)).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                })
             })
         }
 
