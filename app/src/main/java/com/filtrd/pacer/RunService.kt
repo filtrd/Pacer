@@ -54,6 +54,9 @@ class RunService : Service(), LocationListener {
     private var announceDistance = true
     private var announcePace = true
     private var paceTargetEnabled = false
+    private var detectStopping = true
+    private var autoPaused = false
+    private var stationarySince = 0L
     private var paceTargetSeconds = 330
     private var lastPaceStatus = 0
     private var nextTime = 0L
@@ -61,8 +64,8 @@ class RunService : Service(), LocationListener {
 
     private val ticker = object : Runnable {
         override fun run() {
-            if (!running) return
-            checkAnnouncements()
+            if (!running && !autoPaused) return
+            if (running) checkAnnouncements()
             updateDisplay()
             handler.postDelayed(this, 1000)
         }
@@ -107,6 +110,7 @@ class RunService : Service(), LocationListener {
                 announceDistance = intent.getBooleanExtra("announceDistance", true)
                 announcePace = intent.getBooleanExtra("announcePace", true)
                 paceTargetEnabled = intent.getBooleanExtra("paceTargetEnabled", false)
+                detectStopping = intent.getBooleanExtra("detectStopping", true)
                 paceTargetSeconds = intent.getIntExtra("paceTargetSeconds", 330).coerceIn(180, 600)
                 startForeground(NOTIFICATION_ID, notification("Waiting for GPS"))
                 beginRun()
@@ -130,6 +134,8 @@ class RunService : Service(), LocationListener {
         nextDistance = distanceInterval
         lastPaceStatus = 0
         lastLocation = null
+        stationarySince = 0L
+        autoPaused = false
         running = true
         paused = false
         requestLocations()
@@ -153,6 +159,7 @@ class RunService : Service(), LocationListener {
         elapsedBeforePause = elapsed()
         running = false
         paused = true
+        autoPaused = false
         locationManager.removeUpdates(this)
         handler.removeCallbacks(ticker)
         saveState()
@@ -166,6 +173,8 @@ class RunService : Service(), LocationListener {
         running = true
         paused = false
         lastLocation = null
+        stationarySince = 0L
+        autoPaused = false
         requestLocations()
         handler.post(ticker)
         saveState()
@@ -175,6 +184,7 @@ class RunService : Service(), LocationListener {
     private fun finishRun() {
         running = false
         paused = false
+        autoPaused = false
         locationManager.removeUpdates(this)
         handler.removeCallbacks(ticker)
         getSharedPreferences("pacer", MODE_PRIVATE).edit()
@@ -185,13 +195,58 @@ class RunService : Service(), LocationListener {
     private fun elapsed() = if (running) elapsedBeforePause + SystemClock.elapsedRealtime() - startTime else elapsedBeforePause
 
     override fun onLocationChanged(location: Location) {
-        if (!running || (location.hasAccuracy() && location.accuracy > 30f)) return
+        if (location.hasAccuracy() && location.accuracy > 30f) return
+        val speed = if (location.hasSpeed()) location.speed else {
+            lastLocation?.let { previous ->
+                val seconds = (location.time - previous.time) / 1000f
+                if (seconds > 0f) previous.distanceTo(location) / seconds else 0f
+            } ?: 0f
+        }
+        if (autoPaused) {
+            if (speed >= 1.2f) resumeAutomatically(location)
+            else lastLocation = location
+            return
+        }
+        if (!running) return
+        if (detectStopping && speed < 0.8f) {
+            if (stationarySince == 0L) stationarySince = SystemClock.elapsedRealtime()
+            if (SystemClock.elapsedRealtime() - stationarySince >= 8000L) {
+                pauseAutomatically()
+                lastLocation = location
+                return
+            }
+        } else stationarySince = 0L
         lastLocation?.let { previous ->
             val metres = previous.distanceTo(location)
             if (metres in 0f..100f) distance += metres
         }
         lastLocation = location
         checkAnnouncements()
+        updateDisplay()
+    }
+
+    private fun pauseAutomatically() {
+        if (!running) return
+        elapsedBeforePause = elapsed()
+        running = false
+        paused = true
+        autoPaused = true
+        stationarySince = 0L
+        saveState()
+        announceState()
+        updateDisplay()
+    }
+
+    private fun resumeAutomatically(location: Location) {
+        if (!autoPaused) return
+        startTime = SystemClock.elapsedRealtime()
+        running = true
+        paused = false
+        autoPaused = false
+        stationarySince = 0L
+        lastLocation = location
+        saveState()
+        announceState()
         updateDisplay()
     }
 
