@@ -70,7 +70,7 @@ class RunService : Service(), LocationListener {
         when (intent?.action) {
             ACTION_START -> {
                 timeInterval = if (intent.getBooleanExtra("timeEnabled", false))
-                    intent.getLongExtra("timeMinutes", 5) * 60_000L else 0L
+                    intent.getLongExtra("timeSeconds", 300) * 1000L else 0L
                 distanceInterval = if (intent.getBooleanExtra("distanceEnabled", false))
                     intent.getFloatExtra("distanceKm", 1f).toDouble() else 0.0
                 startForeground(NOTIFICATION_ID, notification("Waiting for GPS"))
