@@ -457,10 +457,14 @@ class MainActivity : Activity() {
     }
 
     private fun updateIntervalControls(running: Boolean) {
-        timeSlider.isEnabled = !running && timeEnabled.isChecked
-        timeValue.isEnabled = !running && timeEnabled.isChecked
-        distanceSlider.isEnabled = !running && distanceEnabled.isChecked
-        distanceValue.isEnabled = !running && distanceEnabled.isChecked
+        val timeActive = !running && timeEnabled.isChecked
+        val distanceActive = !running && distanceEnabled.isChecked
+        timeSlider.isEnabled = timeActive
+        timeSlider.progressBackgroundTintList = android.content.res.ColorStateList.valueOf(if (timeActive) Color.rgb(210, 215, 217) else Color.rgb(239, 241, 242))
+        timeValue.isEnabled = timeActive
+        distanceSlider.isEnabled = distanceActive
+        distanceSlider.progressBackgroundTintList = android.content.res.ColorStateList.valueOf(if (distanceActive) Color.rgb(210, 215, 217) else Color.rgb(239, 241, 242))
+        distanceValue.isEnabled = distanceActive
     }
 
     private fun updateButtons(running: Boolean, paused: Boolean) {
@@ -475,6 +479,7 @@ class MainActivity : Activity() {
         paceTargetEnabled.isEnabled = !running
         detectStopping.isEnabled = !running
         paceTargetSlider.isEnabled = !running
+        paceTargetSlider.progressBackgroundTintList = android.content.res.ColorStateList.valueOf(if (running) Color.rgb(239, 241, 242) else Color.rgb(210, 215, 217))
         unitOptions.isEnabled = !running
         for (i in 0 until unitOptions.childCount) unitOptions.getChildAt(i).isEnabled = !running
         val hasStats = prefs.getBoolean("hasStats", false)
@@ -500,7 +505,7 @@ class MainActivity : Activity() {
         text = value
         isAllCaps = false
         textSize = 16f
-        setTextColor(Color.rgb(45, 50, 52))
+        setTextColor(Color.WHITE)
         background = rounded(Color.rgb(55, 76, 78), 14)
         setPadding(0, dp(16), 0, dp(16))
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(80)).apply {
