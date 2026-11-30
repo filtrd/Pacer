@@ -165,6 +165,7 @@ class RunService : Service(), LocationListener {
         locationManager.removeUpdates(this)
         saveState()
         announceState()
+        speakStatus("Run paused.")
         updateDisplay()
     }
 
@@ -181,6 +182,7 @@ class RunService : Service(), LocationListener {
         handler.post(ticker)
         saveState()
         announceState()
+        speakStatus("Run resumed.")
     }
 
     private fun finishRun() {
@@ -240,6 +242,7 @@ class RunService : Service(), LocationListener {
         stationarySince = 0L
         saveState()
         announceState()
+        speakStatus("Run paused.")
         updateDisplay()
     }
 
@@ -253,6 +256,7 @@ class RunService : Service(), LocationListener {
         lastLocation = location
         saveState()
         announceState()
+        speakStatus("Run resumed.")
         updateDisplay()
     }
 
@@ -288,6 +292,12 @@ class RunService : Service(), LocationListener {
             tts?.speak(message, TextToSpeech.QUEUE_ADD, null, "pace_warning")
         }
         lastPaceStatus = status
+    }
+
+    private fun speakStatus(message: String) {
+        if (!ttsReady) return
+        audioManager.requestAudioFocus(audioFocusRequest)
+        tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "pacer_status")
     }
 
     private fun speakUpdate() {
