@@ -127,7 +127,7 @@ class MainActivity : Activity() {
         }
         settingsPanel.addView(settingsContent)
         root.addView(runContent)
-        root.addView(settingsPanel)
+        root.addView(settingsPanel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         runContent.addView(label("RUN", 12f, Color.rgb(128, 203, 196)).apply {
             letterSpacing = 0.18f
             setPadding(0, dp(2), 0, dp(28))
