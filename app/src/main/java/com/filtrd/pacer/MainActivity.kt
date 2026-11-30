@@ -130,6 +130,7 @@ class MainActivity : Activity() {
         announceTime = option("Time", "announceTime")
         announceDistance = option("Distance", "announceDistance")
         announcePace = option("Avg pace", "announcePace")
+        paceTargetEnabled = option("Pace warning", "paceTargetEnabled")
         included.addView(announceTime)
         included.addView(announceDistance)
         included.addView(announcePace)
