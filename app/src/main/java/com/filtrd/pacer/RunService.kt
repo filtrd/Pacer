@@ -280,9 +280,11 @@ class RunService : Service(), LocationListener {
             else -> 0
         }
         if (status != 0 && status != lastPaceStatus) {
+            val difference = kotlin.math.abs(paceSeconds - paceTargetSeconds).toInt()
+            val differenceText = "%02d:%02d".format(Locale.US, difference / 60, difference % 60)
+            val message = if (status < 0) "You can slow down, up by $differenceText."
+                else "You need to speed up, off by $differenceText."
             audioManager.requestAudioFocus(audioFocusRequest)
-            val message = if (status < 0) "You're running faster than your target pace."
-                else "You're running slower than your target pace."
             tts?.speak(message, TextToSpeech.QUEUE_ADD, null, "pace_warning")
         }
         lastPaceStatus = status
