@@ -45,6 +45,7 @@ class MainActivity : Activity() {
     private lateinit var stopButton: Button
     private lateinit var receiver: BroadcastReceiver
 
+    @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = Color.rgb(16, 18, 20)
