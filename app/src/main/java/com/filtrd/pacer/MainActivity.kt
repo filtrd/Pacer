@@ -16,6 +16,8 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
@@ -28,6 +30,8 @@ class MainActivity : Activity() {
     private lateinit var announceDistance: CheckBox
     private lateinit var announcePace: CheckBox
     private lateinit var paceTargetEnabled: CheckBox
+    private lateinit var unitOptions: RadioGroup
+    private var distanceUnit = "km"
     private lateinit var timeSlider: SeekBar
     private lateinit var distanceSlider: SeekBar
     private lateinit var paceTargetSlider: SeekBar
@@ -51,8 +55,8 @@ class MainActivity : Activity() {
                 when (intent.action) {
                     RunService.ACTION_UPDATE -> {
                         timeStat.text = intent.getStringExtra("time") ?: "00:00"
-                        distanceStat.text = intent.getStringExtra("distance") ?: "0.00 km"
-                        paceStat.text = intent.getStringExtra("pace") ?: "--:-- /km"
+                        distanceStat.text = intent.getStringExtra("distance") ?: "0.00 " + distanceUnit
+                        paceStat.text = intent.getStringExtra("pace") ?: "--:--" + paceUnit()
                     }
                     RunService.ACTION_STATE -> {
                         val running = intent.getBooleanExtra("running", false)
@@ -101,7 +105,24 @@ class MainActivity : Activity() {
         distanceStat = stat(stats, "0.00 km", "DISTANCE")
         paceStat = stat(stats, "--:-- /km", "AVG PACE")
         root.addView(stats)
-        root.addView(space(32))
+        root.addView(space(24))
+        root.addView(label("DISTANCE UNIT", 12f, Color.LTGRAY))
+        distanceUnit = prefs.getString("distanceUnit", "km") ?: "km"
+        unitOptions = RadioGroup(this).apply {
+            orientation = RadioGroup.HORIZONTAL
+            val km = RadioButton(this@MainActivity).apply { text = "Kilometres"; setTextColor(Color.WHITE); id = View.generateViewId() }
+            val miles = RadioButton(this@MainActivity).apply { text = "Miles"; setTextColor(Color.WHITE); id = View.generateViewId() }
+            addView(km)
+            addView(miles)
+            check(if (distanceUnit == "miles") miles.id else km.id)
+            setOnCheckedChangeListener { group, checkedId ->
+                distanceUnit = if (checkedId == miles.id) "miles" else "km"
+                prefs.edit().putString("distanceUnit", distanceUnit).apply()
+                updateUnitLabels()
+            }
+        }
+        root.addView(unitOptions)
+        root.addView(space(12))
         root.addView(label("ANNOUNCEMENTS", 12f, Color.LTGRAY))
         val included = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         announceTime = option("Time", "announceTime")
@@ -152,24 +173,24 @@ class MainActivity : Activity() {
         val savedDistance = (prefs.getString("distanceInterval", "1") ?: "1")
             .toFloatOrNull()?.coerceIn(0.5f, 10f) ?: 1f
         val initialDistance = (kotlin.math.round(savedDistance * 2) / 2).coerceIn(0.5f, 10f)
-        distanceValue = label("%.1f km".format(java.util.Locale.US, initialDistance), 16f, Color.WHITE)
+        distanceValue = label(formatDistanceInterval(initialDistance), 16f, Color.WHITE)
         distanceSlider = SeekBar(this).apply {
             max = 19
             progress = (initialDistance * 2).toInt() - 1
         }
         distanceSlider.setOnSeekBarChangeListener(sliderListener { value ->
-            distanceValue.text = "%.1f km".format(java.util.Locale.US, value / 2f)
+            distanceValue.text = formatDistanceInterval(value / 2f)
         })
         root.addView(sliderRow(distanceEnabled, distanceSlider, distanceValue))
 
         val initialTarget = (prefs.getInt("paceTargetSeconds", 330)).coerceIn(180, 600)
-        paceTargetValue = label(formatInterval(initialTarget) + " /km", 16f, Color.WHITE)
+        paceTargetValue = label(formatInterval(initialTarget) + paceUnit(), 16f, Color.WHITE)
         paceTargetSlider = SeekBar(this).apply {
             max = 420
             progress = initialTarget - 180
         }
         paceTargetSlider.setOnSeekBarChangeListener(sliderListener { step ->
-            paceTargetValue.text = formatInterval(step + 179) + " /km"
+            paceTargetValue.text = formatInterval(step + 179) + paceUnit()
         })
         val targetRow = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -204,11 +225,23 @@ class MainActivity : Activity() {
             } else {
                 prefs.edit().putBoolean("hasStats", false).apply()
                 timeStat.text = "00:00"
-                distanceStat.text = "0.00 km"
-                paceStat.text = "--:-- /km"
+                distanceStat.text = "0.00 " + distanceUnit
+                paceStat.text = "--:-- /" + distanceUnit
                 updateButtons(false, false)
             }
         }
+    }
+
+    private fun paceUnit() = if (distanceUnit == "miles") " /mile" else " /km"
+
+    private fun formatDistanceInterval(value: Float) =
+        "%.1f %s".format(java.util.Locale.US, value, distanceUnit)
+
+    private fun updateUnitLabels() {
+        distanceValue.text = formatDistanceInterval((distanceSlider.progress + 1) / 2f)
+        paceTargetValue.text = formatInterval(paceTargetSlider.progress + 180) + paceUnit()
+        distanceStat.text = if (distanceUnit == "miles") "0.00 miles" else "0.00 km"
+        paceStat.text = "--:--" + paceUnit()
     }
 
     private fun formatInterval(seconds: Int): String =
@@ -265,6 +298,7 @@ class MainActivity : Activity() {
         }
         prefs.edit()
             .putBoolean("hasStats", true)
+            .putString("distanceUnit", distanceUnit)
             .putBoolean("timeEnabled", timeEnabled.isChecked)
             .putBoolean("distanceEnabled", distanceEnabled.isChecked)
             .putBoolean("announceTime", announceTime.isChecked)
@@ -281,6 +315,7 @@ class MainActivity : Activity() {
             .putExtra("timeSeconds", intervalSeconds)
             .putExtra("distanceEnabled", distanceEnabled.isChecked)
             .putExtra("distanceKm", kilometres)
+            .putExtra("distanceMiles", distanceUnit == "miles")
             .putExtra("announceTime", announceTime.isChecked)
             .putExtra("announceDistance", announceDistance.isChecked)
             .putExtra("announcePace", announcePace.isChecked)
@@ -310,6 +345,8 @@ class MainActivity : Activity() {
         distanceSlider.isEnabled = !running
         paceTargetEnabled.isEnabled = !running
         paceTargetSlider.isEnabled = !running
+        unitOptions.isEnabled = !running
+        for (i in 0 until unitOptions.childCount) unitOptions.getChildAt(i).isEnabled = !running
         val hasStats = prefs.getBoolean("hasStats", false)
         stopButton.text = if (running || !hasStats) "Stop" else "Clear"
         stopButton.isEnabled = running || hasStats
