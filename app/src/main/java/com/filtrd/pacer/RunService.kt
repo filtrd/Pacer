@@ -65,7 +65,7 @@ class RunService : Service(), LocationListener {
 
     private val ticker = object : Runnable {
         override fun run() {
-            if (!running && !autoPaused) return
+            if (!running && !paused) return
             if (running) checkAnnouncements()
             updateDisplay()
             handler.postDelayed(this, 1000)
@@ -163,7 +163,6 @@ class RunService : Service(), LocationListener {
         paused = true
         autoPaused = false
         locationManager.removeUpdates(this)
-        handler.removeCallbacks(ticker)
         saveState()
         announceState()
         updateDisplay()
@@ -178,6 +177,7 @@ class RunService : Service(), LocationListener {
         stationarySince = 0L
         autoPaused = false
         requestLocations()
+        handler.removeCallbacks(ticker)
         handler.post(ticker)
         saveState()
         announceState()
