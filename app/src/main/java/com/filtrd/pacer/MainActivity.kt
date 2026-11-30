@@ -62,8 +62,9 @@ class MainActivity : Activity() {
     @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(16, 18, 20)
-        window.navigationBarColor = Color.rgb(16, 18, 20)
+        window.statusBarColor = Color.WHITE
+        window.navigationBarColor = Color.WHITE
+        if (Build.VERSION.SDK_INT >= 23) window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         buildScreen()
         receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
@@ -113,16 +114,16 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(28), dp(24), dp(24))
-            setBackgroundColor(Color.rgb(16, 18, 20))
+            setBackgroundColor(Color.WHITE)
         }
         setContentView(root)
         root.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            addView(label("Pacer", 30f, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(label("Pacer", 30f, Color.rgb(35, 40, 42)), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             pageButton = ImageButton(this@MainActivity).apply {
                 setImageResource(R.drawable.ic_settings)
-                imageTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+                imageTintList = android.content.res.ColorStateList.valueOf(Color.rgb(45, 50, 52))
                 background = null
                 contentDescription = "Settings"
                 setPadding(dp(12), dp(12), dp(12), dp(12))
@@ -142,13 +143,15 @@ class MainActivity : Activity() {
         settingsPanel.addView(settingsContent)
         root.addView(runContent)
         root.addView(settingsPanel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        runContent.addView(label("RUN", 12f, Color.rgb(128, 203, 196)).apply {
+        runContent.addView(label("RUN", 12f, Color.rgb(90, 105, 108)).apply {
             letterSpacing = 0.18f
             setPadding(0, dp(2), 0, dp(28))
         })
 
         val stats = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(18), dp(16), dp(18))
+            background = rounded(Color.rgb(245, 246, 247), 16)
             timeStat = stat(this, "00:00", "RUN TIME")
             addView(space(16))
             pausedStat = stat(this, "00:00", "PAUSED TIME", true)
@@ -161,7 +164,7 @@ class MainActivity : Activity() {
         }
         runContent.addView(stats)
         runContent.addView(space(12))
-        settingsContent.addView(label("SETTINGS", 18f, Color.WHITE).apply {
+        settingsContent.addView(label("SETTINGS", 18f, Color.rgb(35, 40, 42)).apply {
             setPadding(0, dp(8), 0, dp(8))
         })
         section(settingsContent, "Distance Units")
@@ -170,8 +173,8 @@ class MainActivity : Activity() {
         paceStat.text = "--:--" + paceUnit()
         unitOptions = RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
-            val km = RadioButton(this@MainActivity).apply { text = "Kilometres"; setTextColor(Color.WHITE); id = View.generateViewId() }
-            val miles = RadioButton(this@MainActivity).apply { text = "Miles"; setTextColor(Color.WHITE); id = View.generateViewId() }
+            val km = RadioButton(this@MainActivity).apply { text = "Kilometres"; setTextColor(Color.rgb(45, 50, 52)); id = View.generateViewId() }
+            val miles = RadioButton(this@MainActivity).apply { text = "Miles"; setTextColor(Color.rgb(45, 50, 52)); id = View.generateViewId() }
             addView(km)
             addView(miles)
             check(if (distanceUnit == "miles") miles.id else km.id)
@@ -185,7 +188,7 @@ class MainActivity : Activity() {
         section(settingsContent, "Run Detection")
         detectStopping = CheckBox(this).apply {
             text = "Automatically pause when stopped"
-            setTextColor(Color.WHITE)
+            setTextColor(Color.rgb(45, 50, 52))
             isChecked = prefs.getBoolean("detectStopping", true)
         }
         settingsContent.addView(detectStopping)
@@ -210,7 +213,7 @@ class MainActivity : Activity() {
 
         timeEnabled = CheckBox(this).apply {
             text = "Time interval"
-            setTextColor(Color.WHITE)
+            setTextColor(Color.rgb(45, 50, 52))
             isChecked = prefs.getBoolean("timeEnabled", true)
         }
         val savedInterval = prefs.getString("timeInterval", "5") ?: "5"
@@ -238,7 +241,7 @@ class MainActivity : Activity() {
 
         distanceEnabled = CheckBox(this).apply {
             text = "Distance interval"
-            setTextColor(Color.WHITE)
+            setTextColor(Color.rgb(45, 50, 52))
             isChecked = prefs.getBoolean("distanceEnabled", true)
         }
         val savedDistance = (prefs.getString("distanceInterval", "1") ?: "1")
@@ -320,16 +323,13 @@ class MainActivity : Activity() {
     }
 
     private fun section(root: LinearLayout, title: String) {
-        root.addView(View(this).apply {
-            setBackgroundColor(Color.rgb(55, 60, 62))
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
-                topMargin = dp(12)
-                bottomMargin = dp(12)
-            }
-        })
-        root.addView(label(title.uppercase(java.util.Locale.ROOT), 12f, Color.LTGRAY).apply {
+        root.addView(label(title.uppercase(java.util.Locale.ROOT), 12f, Color.rgb(65, 73, 76)).apply {
+            letterSpacing = 0.08f
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = rounded(Color.rgb(239, 241, 242), 12)
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                bottomMargin = dp(12)
+                topMargin = dp(10)
+                bottomMargin = dp(10)
             }
         })
     }
@@ -370,7 +370,7 @@ class MainActivity : Activity() {
 
     private fun option(text: String, key: String) = CheckBox(this).apply {
         this.text = text
-        setTextColor(Color.WHITE)
+        setTextColor(Color.rgb(45, 50, 52))
         isChecked = prefs.getBoolean(key, true)
     }
 
@@ -488,7 +488,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(0, 0, dp(8), 0)
         }
-        val number = label(value, if (small) 16f else 40f, if (small) Color.GRAY else Color.WHITE).apply { gravity = Gravity.CENTER }
+        val number = label(value, if (small) 16f else 40f, if (small) Color.GRAY else Color.rgb(35, 40, 42)).apply { gravity = Gravity.CENTER }
         column.gravity = Gravity.CENTER
         column.addView(number)
         column.addView(label(caption, if (small) 9f else 10f, Color.GRAY).apply { gravity = Gravity.CENTER })
@@ -500,8 +500,8 @@ class MainActivity : Activity() {
         text = value
         isAllCaps = false
         textSize = 16f
-        setTextColor(Color.WHITE)
-        backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(48, 65, 65))
+        setTextColor(Color.rgb(45, 50, 52))
+        background = rounded(Color.rgb(55, 76, 78), 14)
         setPadding(0, dp(16), 0, dp(16))
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(80)).apply {
             bottomMargin = dp(10)
@@ -516,6 +516,11 @@ class MainActivity : Activity() {
 
     private fun space(height: Int) = View(this).apply {
         layoutParams = LinearLayout.LayoutParams(1, dp(height))
+    }
+
+    private fun rounded(color: Int, radius: Int) = android.graphics.drawable.GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = dp(radius).toFloat()
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
