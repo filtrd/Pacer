@@ -192,7 +192,6 @@ class MainActivity : Activity() {
         })
         val targetRow = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(paceTargetEnabled)
             addView(LinearLayout(this@MainActivity).apply {
                 gravity = Gravity.CENTER_VERTICAL
                 addView(paceTargetSlider, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
