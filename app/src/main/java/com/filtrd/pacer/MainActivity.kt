@@ -25,6 +25,9 @@ class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("pacer", MODE_PRIVATE) }
     private lateinit var timeEnabled: CheckBox
     private lateinit var distanceEnabled: CheckBox
+    private lateinit var announceTime: CheckBox
+    private lateinit var announceDistance: CheckBox
+    private lateinit var announcePace: CheckBox
     private lateinit var timeInput: EditText
     private lateinit var distanceInput: EditText
     private lateinit var timeStat: TextView
@@ -96,6 +99,14 @@ class MainActivity : Activity() {
         root.addView(stats)
         root.addView(space(32))
         root.addView(label("ANNOUNCEMENTS", 12f, Color.LTGRAY))
+        val included = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        announceTime = option("Time", "announceTime")
+        announceDistance = option("Distance", "announceDistance")
+        announcePace = option("Avg pace", "announcePace")
+        included.addView(announceTime)
+        included.addView(announceDistance)
+        included.addView(announcePace)
+        root.addView(included)
 
         timeEnabled = CheckBox(this).apply {
             text = "Every"
@@ -145,6 +156,12 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun option(text: String, key: String) = CheckBox(this).apply {
+        this.text = text
+        setTextColor(Color.WHITE)
+        isChecked = prefs.getBoolean(key, true)
+    }
+
     private fun intervalRow(check: CheckBox, input: EditText, unit: View? = null) =
         LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -166,9 +183,10 @@ class MainActivity : Activity() {
         val kilometres = distanceInput.text.toString().toFloatOrNull() ?: 0f
         if ((timeEnabled.isChecked && intervalSeconds <= 0) ||
             (distanceEnabled.isChecked && kilometres <= 0f) ||
-            (!timeEnabled.isChecked && !distanceEnabled.isChecked)
+            (!timeEnabled.isChecked && !distanceEnabled.isChecked) ||
+            (!announceTime.isChecked && !announceDistance.isChecked && !announcePace.isChecked)
         ) {
-            Toast.makeText(this, "Use MM:SS and set at least one valid interval.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Set a valid interval and select something to announce.", Toast.LENGTH_SHORT).show()
             return
         }
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
@@ -184,6 +202,9 @@ class MainActivity : Activity() {
             .putBoolean("hasStats", true)
             .putBoolean("timeEnabled", timeEnabled.isChecked)
             .putBoolean("distanceEnabled", distanceEnabled.isChecked)
+            .putBoolean("announceTime", announceTime.isChecked)
+            .putBoolean("announceDistance", announceDistance.isChecked)
+            .putBoolean("announcePace", announcePace.isChecked)
             .putString("timeInterval", "%02d:%02d".format(intervalSeconds / 60, intervalSeconds % 60))
             .remove("timeUnit")
             .putString("distanceInterval", distanceInput.text.toString())
@@ -193,6 +214,9 @@ class MainActivity : Activity() {
             .putExtra("timeSeconds", intervalSeconds)
             .putExtra("distanceEnabled", distanceEnabled.isChecked)
             .putExtra("distanceKm", kilometres)
+            .putExtra("announceTime", announceTime.isChecked)
+            .putExtra("announceDistance", announceDistance.isChecked)
+            .putExtra("announcePace", announcePace.isChecked)
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
     }
 
