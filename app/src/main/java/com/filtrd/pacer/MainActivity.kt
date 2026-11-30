@@ -31,6 +31,7 @@ class MainActivity : Activity() {
     private lateinit var announceDistance: CheckBox
     private lateinit var announcePace: CheckBox
     private lateinit var paceTargetEnabled: CheckBox
+    private lateinit var detectStopping: CheckBox
     private lateinit var unitOptions: RadioGroup
     private var distanceUnit = "km"
     private lateinit var timeSlider: SeekBar
@@ -167,6 +168,13 @@ class MainActivity : Activity() {
             }
         }
         settingsContent.addView(unitOptions)
+        section(settingsContent, "Run Detection")
+        detectStopping = CheckBox(this).apply {
+            text = "Automatically pause when stopped"
+            setTextColor(Color.WHITE)
+            isChecked = prefs.getBoolean("detectStopping", true)
+        }
+        settingsContent.addView(detectStopping)
         section(settingsContent, "Voice Announcements")
         val included = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         announceTime = option("Time", "announceTime")
@@ -398,6 +406,7 @@ class MainActivity : Activity() {
             .putBoolean("announceDistance", announceDistance.isChecked)
             .putBoolean("announcePace", announcePace.isChecked)
             .putBoolean("paceTargetEnabled", paceTargetEnabled.isChecked)
+            .putBoolean("detectStopping", detectStopping.isChecked)
             .putInt("paceTargetSeconds", paceTargetSlider.progress + 180)
             .putString("timeInterval", formatInterval(intervalSeconds.toInt()))
             .remove("timeUnit")
@@ -413,6 +422,7 @@ class MainActivity : Activity() {
             .putExtra("announceDistance", announceDistance.isChecked)
             .putExtra("announcePace", announcePace.isChecked)
             .putExtra("paceTargetEnabled", paceTargetEnabled.isChecked)
+            .putExtra("detectStopping", detectStopping.isChecked)
             .putExtra("paceTargetSeconds", paceTargetSlider.progress + 180)
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
     }
@@ -443,6 +453,7 @@ class MainActivity : Activity() {
         distanceEnabled.isEnabled = !running
         updateIntervalControls(running)
         paceTargetEnabled.isEnabled = !running
+        detectStopping.isEnabled = !running
         paceTargetSlider.isEnabled = !running
         unitOptions.isEnabled = !running
         for (i in 0 until unitOptions.childCount) unitOptions.getChildAt(i).isEnabled = !running
