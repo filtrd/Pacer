@@ -126,11 +126,15 @@ class MainActivity : Activity() {
             } else startRun()
         }
         stopButton.setOnClickListener {
-            startService(Intent(this, RunService::class.java).setAction(RunService.ACTION_STOP))
-            timeStat.text = "00:00"
-            distanceStat.text = "0.00 km"
-            paceStat.text = "--:-- /km"
-            updateButtons(false, false)
+            if (prefs.getBoolean("running", false)) {
+                startService(Intent(this, RunService::class.java).setAction(RunService.ACTION_STOP))
+            } else {
+                prefs.edit().putBoolean("hasStats", false).apply()
+                timeStat.text = "00:00"
+                distanceStat.text = "0.00 km"
+                paceStat.text = "--:-- /km"
+                updateButtons(false, false)
+            }
         }
     }
 
@@ -165,6 +169,7 @@ class MainActivity : Activity() {
             return
         }
         prefs.edit()
+            .putBoolean("hasStats", true)
             .putBoolean("timeEnabled", timeEnabled.isChecked)
             .putBoolean("distanceEnabled", distanceEnabled.isChecked)
             .putString("timeInterval", timeInput.text.toString())
@@ -193,7 +198,9 @@ class MainActivity : Activity() {
             running && paused -> "Resume"
             else -> "Start"
         }
-        stopButton.isEnabled = running
+        val hasStats = prefs.getBoolean("hasStats", false)
+        stopButton.text = if (running || !hasStats) "Stop" else "Clear"
+        stopButton.isEnabled = running || hasStats
     }
 
     private fun stat(parent: LinearLayout, value: String, caption: String): TextView {
