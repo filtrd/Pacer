@@ -449,6 +449,7 @@ class MainActivity : Activity() {
         val hasStats = prefs.getBoolean("hasStats", false)
         stopButton.text = if (running || !hasStats) "Stop" else "Clear"
         stopButton.isEnabled = running || hasStats
+        stopButton.visibility = if (running || hasStats) View.VISIBLE else View.GONE
     }
 
     private fun stat(parent: LinearLayout, value: String, caption: String): TextView {
@@ -456,9 +457,10 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(0, 0, dp(8), 0)
         }
-        val number = label(value, 20f, Color.WHITE)
+        val number = label(value, 40f, Color.WHITE).apply { gravity = Gravity.CENTER }
+        column.gravity = Gravity.CENTER
         column.addView(number)
-        column.addView(label(caption, 10f, Color.GRAY))
+        column.addView(label(caption, 10f, Color.GRAY).apply { gravity = Gravity.CENTER })
         parent.addView(column, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         return number
     }
