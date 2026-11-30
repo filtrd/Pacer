@@ -41,6 +41,7 @@ class MainActivity : Activity() {
     private lateinit var distanceValue: TextView
     private lateinit var paceTargetValue: TextView
     private lateinit var timeStat: TextView
+    private lateinit var elapsedStat: TextView
     private lateinit var distanceStat: TextView
     private lateinit var paceStat: TextView
     private lateinit var startButton: Button
@@ -51,6 +52,7 @@ class MainActivity : Activity() {
     private lateinit var pageButton: TextView
     private var showingSettings = false
     private var currentTime = "00:00"
+    private var currentElapsedTime = "00:00"
     private var currentDistance = "0.00 km"
     private var currentPace = "--:-- /km"
 
@@ -65,9 +67,11 @@ class MainActivity : Activity() {
                 when (intent.action) {
                     RunService.ACTION_UPDATE -> {
                         currentTime = intent.getStringExtra("time") ?: currentTime
+                        currentElapsedTime = intent.getStringExtra("elapsedTime") ?: currentElapsedTime
                         currentDistance = intent.getStringExtra("distance") ?: currentDistance
                         currentPace = intent.getStringExtra("pace") ?: currentPace
                         timeStat.text = currentTime
+                        elapsedStat.text = currentElapsedTime
                         distanceStat.text = currentDistance
                         paceStat.text = currentPace
                     }
@@ -136,15 +140,14 @@ class MainActivity : Activity() {
 
         val stats = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            stat(this, "00:00", "TIME")
+            timeStat = stat(this, "00:00", "RUN TIME")
             addView(space(16))
-            stat(this, "0.00 km", "DISTANCE")
+            elapsedStat = stat(this, "00:00", "ELAPSED TIME")
             addView(space(16))
-            stat(this, "--:-- /km", "AVG PACE")
+            distanceStat = stat(this, "0.00 km", "DISTANCE")
+            addView(space(16))
+            paceStat = stat(this, "--:-- /km", "AVG PACE")
         }
-        timeStat = stats.getChildAt(0).let { (it as LinearLayout).getChildAt(0) as TextView }
-        distanceStat = stats.getChildAt(2).let { (it as LinearLayout).getChildAt(0) as TextView }
-        paceStat = stats.getChildAt(4).let { (it as LinearLayout).getChildAt(0) as TextView }
         runContent.addView(stats)
         runContent.addView(space(12))
         settingsContent.addView(label("SETTINGS", 18f, Color.WHITE).apply {
@@ -278,6 +281,7 @@ class MainActivity : Activity() {
         currentDistance = if (distanceUnit == "miles") "0.00 miles" else "0.00 km"
         currentPace = "--:--" + paceUnit()
         timeStat.text = currentTime
+        elapsedStat.text = currentElapsedTime
         distanceStat.text = currentDistance
         paceStat.text = currentPace
         startButton.setOnClickListener {
@@ -291,7 +295,10 @@ class MainActivity : Activity() {
                 startService(Intent(this, RunService::class.java).setAction(RunService.ACTION_STOP))
             } else {
                 prefs.edit().putBoolean("hasStats", false).apply()
-                timeStat.text = "00:00"
+                currentTime = "00:00"
+                currentElapsedTime = "00:00"
+                timeStat.text = currentTime
+                elapsedStat.text = currentElapsedTime
                 distanceStat.text = if (distanceUnit == "miles") "0.00 miles" else "0.00 km"
                 paceStat.text = "--:-- /" + distanceUnit
                 updateButtons(false, false)
