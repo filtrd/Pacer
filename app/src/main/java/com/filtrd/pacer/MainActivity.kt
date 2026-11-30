@@ -27,10 +27,13 @@ class MainActivity : Activity() {
     private lateinit var announceTime: CheckBox
     private lateinit var announceDistance: CheckBox
     private lateinit var announcePace: CheckBox
+    private lateinit var paceTargetEnabled: CheckBox
     private lateinit var timeSlider: SeekBar
     private lateinit var distanceSlider: SeekBar
+    private lateinit var paceTargetSlider: SeekBar
     private lateinit var timeValue: TextView
     private lateinit var distanceValue: TextView
+    private lateinit var paceTargetValue: TextView
     private lateinit var timeStat: TextView
     private lateinit var distanceStat: TextView
     private lateinit var paceStat: TextView
@@ -104,9 +107,11 @@ class MainActivity : Activity() {
         announceTime = option("Time", "announceTime")
         announceDistance = option("Distance", "announceDistance")
         announcePace = option("Avg pace", "announcePace")
+        paceTargetEnabled = option("Pace target", "paceTargetEnabled")
         included.addView(announceTime)
         included.addView(announceDistance)
         included.addView(announcePace)
+        included.addView(paceTargetEnabled)
         root.addView(included)
 
         timeEnabled = CheckBox(this).apply {
@@ -150,6 +155,28 @@ class MainActivity : Activity() {
             distanceValue.text = "%.1f km".format(java.util.Locale.US, value / 2f)
         })
         root.addView(sliderRow(distanceEnabled, distanceSlider, distanceValue))
+
+        val initialTarget = (prefs.getInt("paceTargetSeconds", 330)).coerceIn(180, 600)
+        paceTargetValue = label(formatInterval(initialTarget) + " /km", 16f, Color.WHITE)
+        paceTargetSlider = SeekBar(this).apply {
+            max = 420
+            progress = initialTarget - 180
+        }
+        paceTargetSlider.setOnSeekBarChangeListener(sliderListener { step ->
+            paceTargetValue.text = formatInterval(step + 179) + " /km"
+        })
+        val targetRow = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(label("Target", 14f, Color.LTGRAY))
+            addView(paceTargetSlider, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                leftMargin = dp(8)
+                rightMargin = dp(12)
+            })
+            addView(paceTargetValue, LinearLayout.LayoutParams(dp(76), dp(48)).apply {
+                gravity = Gravity.CENTER_VERTICAL
+            })
+        }
+        root.addView(targetRow)
         root.addView(space(24))
 
         startButton = button("Start")
@@ -212,7 +239,7 @@ class MainActivity : Activity() {
         if ((timeEnabled.isChecked && intervalSeconds <= 0) ||
             (distanceEnabled.isChecked && kilometres <= 0f) ||
             (!timeEnabled.isChecked && !distanceEnabled.isChecked) ||
-            (!announceTime.isChecked && !announceDistance.isChecked && !announcePace.isChecked)
+            (!announceTime.isChecked && !announceDistance.isChecked && !announcePace.isChecked && !paceTargetEnabled.isChecked)
         ) {
             Toast.makeText(this, "Set a valid interval and select something to announce.", Toast.LENGTH_SHORT).show()
             return
@@ -233,6 +260,8 @@ class MainActivity : Activity() {
             .putBoolean("announceTime", announceTime.isChecked)
             .putBoolean("announceDistance", announceDistance.isChecked)
             .putBoolean("announcePace", announcePace.isChecked)
+            .putBoolean("paceTargetEnabled", paceTargetEnabled.isChecked)
+            .putInt("paceTargetSeconds", paceTargetSlider.progress + 180)
             .putString("timeInterval", formatInterval(intervalSeconds.toInt()))
             .remove("timeUnit")
             .putString("distanceInterval", kilometres.toString())
@@ -245,6 +274,8 @@ class MainActivity : Activity() {
             .putExtra("announceTime", announceTime.isChecked)
             .putExtra("announceDistance", announceDistance.isChecked)
             .putExtra("announcePace", announcePace.isChecked)
+            .putExtra("paceTargetEnabled", paceTargetEnabled.isChecked)
+            .putExtra("paceTargetSeconds", paceTargetSlider.progress + 180)
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
     }
 
@@ -267,6 +298,8 @@ class MainActivity : Activity() {
         timeSlider.isEnabled = !running
         distanceEnabled.isEnabled = !running
         distanceSlider.isEnabled = !running
+        paceTargetEnabled.isEnabled = !running
+        paceTargetSlider.isEnabled = !running
         val hasStats = prefs.getBoolean("hasStats", false)
         stopButton.text = if (running || !hasStats) "Stop" else "Clear"
         stopButton.isEnabled = running || hasStats
