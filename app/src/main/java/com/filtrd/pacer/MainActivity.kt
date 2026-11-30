@@ -165,7 +165,7 @@ class MainActivity : Activity() {
         }
         runContent.addView(stats)
         runContent.addView(space(12))
-        settingsContent.addView(label("SETTINGS", 18f, Color.rgb(35, 40, 42)).apply {
+        settingsContent.addView(label("SETTINGS", 12f, Color.rgb(90, 105, 108)).apply {
             setPadding(0, dp(8), 0, dp(8))
         })
         section(settingsContent, "Distance Units")
