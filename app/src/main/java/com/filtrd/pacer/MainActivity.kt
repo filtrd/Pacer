@@ -502,8 +502,8 @@ class MainActivity : Activity() {
         textSize = 16f
         setTextColor(Color.WHITE)
         backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(48, 65, 65))
-        setPadding(0, dp(12), 0, dp(12))
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(64)).apply {
+        setPadding(0, dp(16), 0, dp(16))
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(80)).apply {
             bottomMargin = dp(10)
         }
     }
