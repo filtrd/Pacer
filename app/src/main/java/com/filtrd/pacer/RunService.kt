@@ -50,6 +50,7 @@ class RunService : Service(), LocationListener {
     private val ticker = object : Runnable {
         override fun run() {
             if (!running) return
+            checkAnnouncements()
             updateDisplay()
             handler.postDelayed(this, 1000)
         }
@@ -154,6 +155,11 @@ class RunService : Service(), LocationListener {
             if (metres in 0f..100f) distance += metres
         }
         lastLocation = location
+        checkAnnouncements()
+        updateDisplay()
+    }
+
+    private fun checkAnnouncements() {
         val elapsed = elapsed()
         var announce = false
         if (timeInterval > 0 && elapsed >= nextTime) {
@@ -165,7 +171,6 @@ class RunService : Service(), LocationListener {
             while (distance >= nextDistance) nextDistance += distanceInterval
         }
         if (announce) speakUpdate()
-        updateDisplay()
     }
 
     private fun speakUpdate() {
