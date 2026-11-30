@@ -121,7 +121,7 @@ class MainActivity : Activity() {
         })
 
         timeEnabled = CheckBox(this).apply {
-            text = "Every"
+            text = "Time interval"
             setTextColor(Color.WHITE)
             isChecked = prefs.getBoolean("timeEnabled", true)
         }
@@ -145,7 +145,7 @@ class MainActivity : Activity() {
         root.addView(sliderRow(timeEnabled, timeSlider, timeValue))
 
         distanceEnabled = CheckBox(this).apply {
-            text = "Every"
+            text = "Distance interval"
             setTextColor(Color.WHITE)
             isChecked = prefs.getBoolean("distanceEnabled", true)
         }
