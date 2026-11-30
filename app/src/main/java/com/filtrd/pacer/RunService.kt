@@ -1,0 +1,239 @@
+package com.filtrd.pacer
+
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.os.SystemClock
+import android.speech.tts.TextToSpeech
+import java.util.Locale
+
+class RunService : Service(), LocationListener {
+    companion object {
+        const val ACTION_START = "com.filtrd.pacer.START"
+        const val ACTION_PAUSE = "com.filtrd.pacer.PAUSE"
+        const val ACTION_RESUME = "com.filtrd.pacer.RESUME"
+        const val ACTION_STOP = "com.filtrd.pacer.STOP"
+        const val ACTION_UPDATE = "com.filtrd.pacer.UPDATE"
+        const val ACTION_STATE = "com.filtrd.pacer.STATE"
+        private const val CHANNEL_ID = "pacer_run"
+        private const val NOTIFICATION_ID = 1
+    }
+
+    private val handler = Handler(Looper.getMainLooper())
+    private lateinit var locationManager: LocationManager
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+    private var running = false
+    private var paused = false
+    private var startTime = 0L
+    private var elapsedBeforePause = 0L
+    private var distance = 0.0
+    private var lastLocation: Location? = null
+    private var timeInterval = 0L
+    private var distanceInterval = 0.0
+    private var nextTime = 0L
+    private var nextDistance = 0.0
+
+    private val ticker = object : Runnable {
+        override fun run() {
+            if (!running) return
+            updateDisplay()
+            handler.postDelayed(this, 1000)
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        locationManager = getSystemService(LOCATION_SERVICE) as LocationManager
+        createChannel()
+        tts = TextToSpeech(this) { status ->
+            ttsReady = status == TextToSpeech.SUCCESS
+            if (ttsReady) tts?.language = Locale.getDefault()
+        }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_START -> {
+                timeInterval = if (intent.getBooleanExtra("timeEnabled", false))
+                    intent.getLongExtra("timeMinutes", 5) * 60_000L else 0L
+                distanceInterval = if (intent.getBooleanExtra("distanceEnabled", false))
+                    intent.getFloatExtra("distanceKm", 1f).toDouble() else 0.0
+                startForeground(NOTIFICATION_ID, notification("Waiting for GPS"))
+                beginRun()
+            }
+            ACTION_PAUSE -> pauseRun()
+            ACTION_RESUME -> resumeRun()
+            ACTION_STOP -> {
+                finishRun()
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+            }
+        }
+        return START_NOT_STICKY
+    }
+
+    private fun beginRun() {
+        distance = 0.0
+        elapsedBeforePause = 0L
+        startTime = SystemClock.elapsedRealtime()
+        nextTime = timeInterval
+        nextDistance = distanceInterval
+        lastLocation = null
+        running = true
+        paused = false
+        requestLocations()
+        handler.removeCallbacks(ticker)
+        handler.post(ticker)
+        saveState()
+        announceState()
+    }
+
+    private fun requestLocations() {
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return
+        try {
+            locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this, Looper.getMainLooper())
+        } catch (_: SecurityException) {
+            stopSelf()
+        }
+    }
+
+    private fun pauseRun() {
+        if (!running) return
+        elapsedBeforePause = elapsed()
+        running = false
+        paused = true
+        locationManager.removeUpdates(this)
+        handler.removeCallbacks(ticker)
+        saveState()
+        announceState()
+        updateDisplay()
+    }
+
+    private fun resumeRun() {
+        if (!paused) return
+        startTime = SystemClock.elapsedRealtime()
+        running = true
+        paused = false
+        lastLocation = null
+        requestLocations()
+        handler.post(ticker)
+        saveState()
+        announceState()
+    }
+
+    private fun finishRun() {
+        running = false
+        paused = false
+        locationManager.removeUpdates(this)
+        handler.removeCallbacks(ticker)
+        getSharedPreferences("pacer", MODE_PRIVATE).edit()
+            .putBoolean("running", false).putBoolean("paused", false).apply()
+        announceState()
+    }
+
+    private fun elapsed() = if (running) elapsedBeforePause + SystemClock.elapsedRealtime() - startTime else elapsedBeforePause
+
+    override fun onLocationChanged(location: Location) {
+        if (!running || (location.hasAccuracy() && location.accuracy > 30f)) return
+        lastLocation?.let { previous ->
+            val metres = previous.distanceTo(location)
+            if (metres in 0f..100f) distance += metres
+        }
+        lastLocation = location
+        val elapsed = elapsed()
+        var announce = false
+        if (timeInterval > 0 && elapsed >= nextTime) {
+            announce = true
+            while (elapsed >= nextTime) nextTime += timeInterval
+        }
+        if (distanceInterval > 0 && distance >= nextDistance) {
+            announce = true
+            while (distance >= nextDistance) nextDistance += distanceInterval
+        }
+        if (announce) speakUpdate()
+        updateDisplay()
+    }
+
+    private fun speakUpdate() {
+        if (!ttsReady) return
+        val seconds = elapsed() / 1000
+        val timeText = (seconds / 60).toString() + " minutes " + (seconds % 60) + " seconds"
+        val km = distance / 1000.0
+        val pace = if (km > 0.02) elapsed().toDouble() / 60_000.0 / km else 0.0
+        val paceText = if (pace > 0) "Average pace " + pace.toInt() + " minutes " +
+            ((pace * 60).toInt() % 60) + " seconds per kilometre." else "Pace not available yet."
+        tts?.speak(timeText + ". " + "%.2f".format(Locale.US, km) + " kilometres. " + paceText,
+            TextToSpeech.QUEUE_FLUSH, null, "pacer_update")
+    }
+
+    private fun updateDisplay() {
+        val seconds = elapsed() / 1000
+        val km = distance / 1000.0
+        val pace = if (km > 0.02) elapsed().toDouble() / 60_000.0 / km else 0.0
+        val paceSeconds = (pace * 60).toInt()
+        val paceText = if (pace > 0) "%02d:%02d /km".format(paceSeconds / 60, paceSeconds % 60) else "--:-- /km"
+        val timeText = "%02d:%02d".format(seconds / 60, seconds % 60)
+        val distanceText = "%.2f km".format(Locale.US, km)
+        sendBroadcast(Intent(ACTION_UPDATE).setPackage(packageName)
+            .putExtra("time", timeText).putExtra("distance", distanceText).putExtra("pace", paceText))
+        val status = if (paused) "Paused" else "$distanceText · $timeText"
+        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIFICATION_ID, notification(status))
+    }
+
+    private fun saveState() {
+        getSharedPreferences("pacer", MODE_PRIVATE).edit()
+            .putBoolean("running", running || paused).putBoolean("paused", paused).apply()
+    }
+
+    private fun announceState() {
+        sendBroadcast(Intent(ACTION_STATE).setPackage(packageName)
+            .putExtra("running", running || paused).putExtra("paused", paused))
+    }
+
+    private fun createChannel() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            val channel = NotificationChannel(CHANNEL_ID, "Run", NotificationManager.IMPORTANCE_LOW)
+            (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(channel)
+        }
+    }
+
+    private fun notification(text: String): Notification {
+        val stopIntent = Intent(this, RunService::class.java).setAction(ACTION_STOP)
+        val stopPending = PendingIntent.getService(this, 0, stopIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        return Notification.Builder(this, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setContentTitle("Pacer")
+            .setContentText(text)
+            .setOngoing(true)
+            .addAction(Notification.Action.Builder(null, "Stop", stopPending).build())
+            .build()
+    }
+
+    override fun onProviderEnabled(provider: String) {}
+    override fun onProviderDisabled(provider: String) {}
+    @Deprecated("Deprecated in Android")
+    override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onDestroy() {
+        finishRun()
+        tts?.stop()
+        tts?.shutdown()
+        super.onDestroy()
+    }
+}
