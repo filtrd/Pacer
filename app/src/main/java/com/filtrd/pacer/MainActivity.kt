@@ -459,7 +459,7 @@ class MainActivity : Activity() {
         val number = label(value, 20f, Color.WHITE)
         column.addView(number)
         column.addView(label(caption, 10f, Color.GRAY))
-        parent.addView(column, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        parent.addView(column, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         return number
     }
 
