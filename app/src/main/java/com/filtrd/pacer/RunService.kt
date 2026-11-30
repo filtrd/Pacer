@@ -44,6 +44,7 @@ class RunService : Service(), LocationListener {
     private var running = false
     private var paused = false
     private var startTime = 0L
+    private var runStartedAt = 0L
     private var elapsedBeforePause = 0L
     private var distance = 0.0
     private var lastLocation: Location? = null
@@ -130,6 +131,7 @@ class RunService : Service(), LocationListener {
         distance = 0.0
         elapsedBeforePause = 0L
         startTime = SystemClock.elapsedRealtime()
+        runStartedAt = startTime
         nextTime = timeInterval
         nextDistance = distanceInterval
         lastPaceStatus = 0
@@ -190,9 +192,12 @@ class RunService : Service(), LocationListener {
         getSharedPreferences("pacer", MODE_PRIVATE).edit()
             .putBoolean("running", false).putBoolean("paused", false).apply()
         announceState()
+        updateDisplay()
     }
 
     private fun elapsed() = if (running) elapsedBeforePause + SystemClock.elapsedRealtime() - startTime else elapsedBeforePause
+
+    private fun elapsedTotal() = if (runStartedAt == 0L) 0L else SystemClock.elapsedRealtime() - runStartedAt
 
     override fun onLocationChanged(location: Location) {
         if (location.hasAccuracy() && location.accuracy > 30f) return
@@ -315,9 +320,12 @@ class RunService : Service(), LocationListener {
         val paceUnit = if (distanceMiles) "mile" else "km"
         val paceText = if (pace > 0) "%02d:%02d /%s".format(paceSeconds / 60, paceSeconds % 60, paceUnit) else "--:-- /$paceUnit"
         val timeText = "%02d:%02d".format(seconds / 60, seconds % 60)
+        val totalSeconds = elapsedTotal() / 1000
+        val elapsedText = "%02d:%02d".format(totalSeconds / 60, totalSeconds % 60)
         val distanceText = "%.2f %s".format(Locale.US, measuredDistance, if (distanceMiles) "miles" else "km")
         sendBroadcast(Intent(ACTION_UPDATE).setPackage(packageName)
-            .putExtra("time", timeText).putExtra("distance", distanceText).putExtra("pace", paceText))
+            .putExtra("time", timeText).putExtra("elapsedTime", elapsedText)
+            .putExtra("distance", distanceText).putExtra("pace", paceText))
         val status = if (paused) "Paused" else "$distanceText · $timeText"
         (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIFICATION_ID, notification(status))
     }
