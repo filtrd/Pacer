@@ -161,6 +161,10 @@ class MainActivity : Activity() {
             timeValue.text = formatInterval(step * 30)
         })
         root.addView(sliderRow(timeEnabled, timeSlider, timeValue))
+        timeEnabled.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean("timeEnabled", checked).apply()
+            updateIntervalControls(prefs.getBoolean("running", false))
+        }
 
         distanceEnabled = CheckBox(this).apply {
             text = "Distance interval"
@@ -179,6 +183,11 @@ class MainActivity : Activity() {
             distanceValue.text = formatDistanceInterval(value / 2f)
         })
         root.addView(sliderRow(distanceEnabled, distanceSlider, distanceValue))
+        distanceEnabled.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean("distanceEnabled", checked).apply()
+            updateIntervalControls(prefs.getBoolean("running", false))
+        }
+        updateIntervalControls(prefs.getBoolean("running", false))
 
         section(root, "Pace Warnings")
         val initialTarget = (prefs.getInt("paceTargetSeconds", 330)).coerceIn(180, 600)
@@ -341,6 +350,13 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun updateIntervalControls(running: Boolean) {
+        timeSlider.isEnabled = !running && timeEnabled.isChecked
+        timeValue.isEnabled = !running && timeEnabled.isChecked
+        distanceSlider.isEnabled = !running && distanceEnabled.isChecked
+        distanceValue.isEnabled = !running && distanceEnabled.isChecked
+    }
+
     private fun updateButtons(running: Boolean, paused: Boolean) {
         startButton.text = when {
             running && !paused -> "Pause"
@@ -348,9 +364,8 @@ class MainActivity : Activity() {
             else -> "Start"
         }
         timeEnabled.isEnabled = !running
-        timeSlider.isEnabled = !running
         distanceEnabled.isEnabled = !running
-        distanceSlider.isEnabled = !running
+        updateIntervalControls(running)
         paceTargetEnabled.isEnabled = !running
         paceTargetSlider.isEnabled = !running
         unitOptions.isEnabled = !running
