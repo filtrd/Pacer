@@ -15,6 +15,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.CheckBox
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
@@ -50,7 +51,7 @@ class MainActivity : Activity() {
     private lateinit var receiver: BroadcastReceiver
     private lateinit var runContent: LinearLayout
     private lateinit var settingsPanel: ScrollView
-    private lateinit var pageButton: TextView
+    private lateinit var pageButton: ImageButton
     private var showingSettings = false
     private var currentTime = "00:00"
     private var currentElapsedTime = "00:00"
@@ -119,8 +120,12 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             addView(label("Pacer", 30f, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            pageButton = label("⚙", 28f, Color.WHITE).apply {
-                gravity = Gravity.CENTER
+            pageButton = ImageButton(this).apply {
+                setImageResource(R.drawable.ic_settings)
+                imageTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+                background = null
+                contentDescription = "Settings"
+                setPadding(dp(12), dp(12), dp(12), dp(12))
                 setOnClickListener { showSettings(!showingSettings) }
             }
             addView(pageButton, LinearLayout.LayoutParams(dp(48), dp(48)))
@@ -333,7 +338,7 @@ class MainActivity : Activity() {
         showingSettings = show
         runContent.visibility = if (show) View.GONE else View.VISIBLE
         settingsPanel.visibility = if (show) View.VISIBLE else View.GONE
-        pageButton.text = if (show) "‹" else "⚙"
+        pageButton.setImageResource(if (show) R.drawable.ic_back else R.drawable.ic_settings)
         pageButton.contentDescription = if (show) "Back to run" else "Settings"
         if (!show) {
             prefs.edit()
