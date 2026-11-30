@@ -18,6 +18,7 @@ import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
+import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
@@ -44,6 +45,13 @@ class MainActivity : Activity() {
     private lateinit var startButton: Button
     private lateinit var stopButton: Button
     private lateinit var receiver: BroadcastReceiver
+    private lateinit var runContent: LinearLayout
+    private lateinit var settingsPanel: ScrollView
+    private lateinit var pageButton: TextView
+    private var showingSettings = false
+    private var currentTime = "00:00"
+    private var currentDistance = "0.00 km"
+    private var currentPace = "--:-- /km"
 
     @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -55,9 +63,12 @@ class MainActivity : Activity() {
             override fun onReceive(context: Context, intent: Intent) {
                 when (intent.action) {
                     RunService.ACTION_UPDATE -> {
-                        timeStat.text = intent.getStringExtra("time") ?: "00:00"
-                        distanceStat.text = intent.getStringExtra("distance") ?: "0.00 " + distanceUnit
-                        paceStat.text = intent.getStringExtra("pace") ?: "--:--" + paceUnit()
+                        currentTime = intent.getStringExtra("time") ?: currentTime
+                        currentDistance = intent.getStringExtra("distance") ?: currentDistance
+                        currentPace = intent.getStringExtra("pace") ?: currentPace
+                        timeStat.text = currentTime
+                        distanceStat.text = currentDistance
+                        paceStat.text = currentPace
                     }
                     RunService.ACTION_STATE -> {
                         val running = intent.getBooleanExtra("running", false)
@@ -95,8 +106,29 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.rgb(16, 18, 20))
         }
         setContentView(root)
-        root.addView(label("Pacer", 30f, Color.WHITE))
-        root.addView(label("RUN", 12f, Color.rgb(128, 203, 196)).apply {
+        root.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(label("Pacer", 30f, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            pageButton = label("⚙", 28f, Color.WHITE).apply {
+                gravity = Gravity.CENTER
+                setOnClickListener { showSettings(!showingSettings) }
+            }
+            addView(pageButton, LinearLayout.LayoutParams(dp(48), dp(48)))
+        })
+        runContent = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        settingsPanel = ScrollView(this).apply {
+            visibility = View.GONE
+            isFillViewport = true
+        }
+        val settingsContent = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(4), 0, dp(12))
+        }
+        settingsPanel.addView(settingsContent)
+        root.addView(runContent)
+        root.addView(settingsPanel)
+        runContent.addView(label("RUN", 12f, Color.rgb(128, 203, 196)).apply {
             letterSpacing = 0.18f
             setPadding(0, dp(2), 0, dp(28))
         })
@@ -105,9 +137,12 @@ class MainActivity : Activity() {
         timeStat = stat(stats, "00:00", "TIME")
         distanceStat = stat(stats, "0.00 km", "DISTANCE")
         paceStat = stat(stats, "--:-- /km", "AVG PACE")
-        root.addView(stats)
-        root.addView(space(12))
-        section(root, "Distance Units")
+        runContent.addView(stats)
+        runContent.addView(space(12))
+        settingsContent.addView(label("SETTINGS", 18f, Color.WHITE).apply {
+            setPadding(0, dp(8), 0, dp(8))
+        })
+        section(settingsContent, "Distance Units")
         distanceUnit = prefs.getString("distanceUnit", "km") ?: "km"
         distanceStat.text = if (distanceUnit == "miles") "0.00 miles" else "0.00 km"
         paceStat.text = "--:--" + paceUnit()
@@ -124,8 +159,8 @@ class MainActivity : Activity() {
                 updateUnitLabels()
             }
         }
-        root.addView(unitOptions)
-        section(root, "Voice Announcements")
+        settingsContent.addView(unitOptions)
+        section(settingsContent, "Voice Announcements")
         val included = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         announceTime = option("Time", "announceTime")
         announceDistance = option("Distance", "announceDistance")
@@ -141,8 +176,8 @@ class MainActivity : Activity() {
             addView(announcePace, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(paceTargetEnabled, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         })
-        root.addView(included)
-        section(root, "Announcements Intervals")
+        settingsContent.addView(included)
+        section(settingsContent, "Announcements Intervals")
 
         timeEnabled = CheckBox(this).apply {
             text = "Time interval"
@@ -166,7 +201,7 @@ class MainActivity : Activity() {
         timeSlider.setOnSeekBarChangeListener(sliderListener { step ->
             timeValue.text = formatInterval(step * 30)
         })
-        root.addView(sliderRow(timeEnabled, timeSlider, timeValue))
+        settingsContent.addView(sliderRow(timeEnabled, timeSlider, timeValue))
         timeEnabled.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean("timeEnabled", checked).apply()
             updateIntervalControls(prefs.getBoolean("running", false))
@@ -188,14 +223,14 @@ class MainActivity : Activity() {
         distanceSlider.setOnSeekBarChangeListener(sliderListener { value ->
             distanceValue.text = formatDistanceInterval(value / 2f)
         })
-        root.addView(sliderRow(distanceEnabled, distanceSlider, distanceValue))
+        settingsContent.addView(sliderRow(distanceEnabled, distanceSlider, distanceValue))
         distanceEnabled.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean("distanceEnabled", checked).apply()
             updateIntervalControls(prefs.getBoolean("running", false))
         }
         updateIntervalControls(prefs.getBoolean("running", false))
 
-        section(root, "Pace Warnings")
+        section(settingsContent, "Pace Warnings")
         val initialTarget = (prefs.getInt("paceTargetSeconds", 330)).coerceIn(180, 600)
         paceTargetValue = label(formatInterval(initialTarget), 16f, Color.WHITE)
         paceTargetSlider = SeekBar(this).apply {
@@ -217,14 +252,19 @@ class MainActivity : Activity() {
                 })
             })
         }
-        root.addView(targetRow)
-        root.addView(space(24))
+        settingsContent.addView(targetRow)
+        settingsContent.addView(space(24))
 
         startButton = button("Start")
         stopButton = button("Stop").apply { isEnabled = false }
-        root.addView(startButton)
-        root.addView(stopButton)
+        runContent.addView(startButton)
+        runContent.addView(stopButton)
 
+        currentDistance = if (distanceUnit == "miles") "0.00 miles" else "0.00 km"
+        currentPace = "--:--" + paceUnit()
+        timeStat.text = currentTime
+        distanceStat.text = currentDistance
+        paceStat.text = currentPace
         startButton.setOnClickListener {
             if (prefs.getBoolean("running", false)) {
                 val action = if (prefs.getBoolean("paused", false)) RunService.ACTION_RESUME else RunService.ACTION_PAUSE
@@ -257,6 +297,25 @@ class MainActivity : Activity() {
                 bottomMargin = dp(12)
             }
         })
+    }
+
+    private fun showSettings(show: Boolean) {
+        showingSettings = show
+        runContent.visibility = if (show) View.GONE else View.VISIBLE
+        settingsPanel.visibility = if (show) View.VISIBLE else View.GONE
+        pageButton.text = if (show) "‹" else "⚙"
+        pageButton.contentDescription = if (show) "Back to run" else "Settings"
+        if (!show) {
+            prefs.edit()
+                .putInt("paceTargetSeconds", paceTargetSlider.progress + 180)
+                .putString("timeInterval", formatInterval((timeSlider.progress + 1) * 30))
+                .putString("distanceInterval", ((distanceSlider.progress + 1) / 2f).toString())
+                .putBoolean("announceTime", announceTime.isChecked)
+                .putBoolean("announceDistance", announceDistance.isChecked)
+                .putBoolean("announcePace", announcePace.isChecked)
+                .putBoolean("paceTargetEnabled", paceTargetEnabled.isChecked)
+                .apply()
+        }
     }
 
     private fun paceUnit() = if (distanceUnit == "miles") " /mile" else " /km"
