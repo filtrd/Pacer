@@ -210,7 +210,7 @@ class RunService : Service(), LocationListener {
         if (!running) return
         if (detectStopping && speed < 0.8f) {
             if (stationarySince == 0L) stationarySince = SystemClock.elapsedRealtime()
-            if (SystemClock.elapsedRealtime() - stationarySince >= 8000L) {
+            if (SystemClock.elapsedRealtime() - stationarySince >= 5000L) {
                 pauseAutomatically()
                 lastLocation = location
                 return
