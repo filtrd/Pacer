@@ -113,6 +113,13 @@ class MainActivity : Activity() {
         included.addView(announcePace)
         included.addView(paceTargetEnabled)
         root.addView(included)
+        root.addView(View(this).apply {
+            setBackgroundColor(Color.rgb(55, 60, 62))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
+                topMargin = dp(12)
+                bottomMargin = dp(12)
+            }
+        })
 
         timeEnabled = CheckBox(this).apply {
             text = "Every"
