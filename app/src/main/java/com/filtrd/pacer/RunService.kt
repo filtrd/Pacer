@@ -49,6 +49,7 @@ class RunService : Service(), LocationListener {
     private var lastLocation: Location? = null
     private var timeInterval = 0L
     private var distanceInterval = 0.0
+    private var distanceMiles = false
     private var announceTime = true
     private var announceDistance = true
     private var announcePace = true
@@ -99,8 +100,9 @@ class RunService : Service(), LocationListener {
             ACTION_START -> {
                 timeInterval = if (intent.getBooleanExtra("timeEnabled", false))
                     intent.getLongExtra("timeSeconds", 300) * 1000L else 0L
+                distanceMiles = intent.getBooleanExtra("distanceMiles", false)
                 distanceInterval = if (intent.getBooleanExtra("distanceEnabled", false))
-                    intent.getFloatExtra("distanceKm", 1f).toDouble() else 0.0
+                    intent.getFloatExtra("distanceKm", 1f).toDouble() * if (distanceMiles) 1609.344 else 1000.0 else 0.0
                 announceTime = intent.getBooleanExtra("announceTime", true)
                 announceDistance = intent.getBooleanExtra("announceDistance", true)
                 announcePace = intent.getBooleanExtra("announcePace", true)
@@ -210,7 +212,7 @@ class RunService : Service(), LocationListener {
 
     private fun checkPaceTarget() {
         if (!paceTargetEnabled || distance <= 20.0) return
-        val paceSeconds = elapsed().toDouble() / 1000.0 / (distance / 1000.0)
+        val paceSeconds = elapsed().toDouble() / 1000.0 / (distance / distanceUnitMetres())
         val status = when {
             paceSeconds < paceTargetSeconds -> -1
             paceSeconds > paceTargetSeconds -> 1
@@ -228,14 +230,14 @@ class RunService : Service(), LocationListener {
     private fun speakUpdate() {
         if (!ttsReady) return
         val seconds = elapsed() / 1000
-        val km = distance / 1000.0
-        val pace = if (km > 0.02) elapsed().toDouble() / 60_000.0 / km else 0.0
+        val measuredDistance = distance / distanceUnitMetres()
+        val pace = if (measuredDistance > 0.02) elapsed().toDouble() / 60_000.0 / measuredDistance else 0.0
         val parts = mutableListOf<String>()
         if (announceTime) parts.add((seconds / 60).toString() + " minutes " + (seconds % 60) + " seconds")
-        if (announceDistance) parts.add("%.2f".format(Locale.US, km) + " kilometres")
+        if (announceDistance) parts.add("%.2f".format(Locale.US, measuredDistance) + if (distanceMiles) " miles" else " kilometres")
         if (announcePace) {
             parts.add(if (pace > 0) "Average pace " + pace.toInt() + " minutes " +
-                ((pace * 60).toInt() % 60) + " seconds per kilometre" else "Pace not available yet")
+                ((pace * 60).toInt() % 60) + if (distanceMiles) " seconds per mile" else " seconds per kilometre" else "Pace not available yet")
         }
         if (parts.isNotEmpty()) {
             audioManager.requestAudioFocus(audioFocusRequest)
@@ -244,18 +246,21 @@ class RunService : Service(), LocationListener {
         }
     }
 
+    private fun distanceUnitMetres() = if (distanceMiles) 1609.344 else 1000.0
+
     private fun abandonAudioFocus() {
         audioManager.abandonAudioFocusRequest(audioFocusRequest)
     }
 
     private fun updateDisplay() {
         val seconds = elapsed() / 1000
-        val km = distance / 1000.0
-        val pace = if (km > 0.02) elapsed().toDouble() / 60_000.0 / km else 0.0
+        val measuredDistance = distance / distanceUnitMetres()
+        val pace = if (measuredDistance > 0.02) elapsed().toDouble() / 60_000.0 / measuredDistance else 0.0
         val paceSeconds = (pace * 60).toInt()
-        val paceText = if (pace > 0) "%02d:%02d /km".format(paceSeconds / 60, paceSeconds % 60) else "--:-- /km"
+        val paceUnit = if (distanceMiles) "mile" else "km"
+        val paceText = if (pace > 0) "%02d:%02d /%s".format(paceSeconds / 60, paceSeconds % 60, paceUnit) else "--:-- /$paceUnit"
         val timeText = "%02d:%02d".format(seconds / 60, seconds % 60)
-        val distanceText = "%.2f km".format(Locale.US, km)
+        val distanceText = "%.2f %s".format(Locale.US, measuredDistance, if (distanceMiles) "miles" else "km")
         sendBroadcast(Intent(ACTION_UPDATE).setPackage(packageName)
             .putExtra("time", timeText).putExtra("distance", distanceText).putExtra("pace", paceText))
         val status = if (paused) "Paused" else "$distanceText · $timeText"
