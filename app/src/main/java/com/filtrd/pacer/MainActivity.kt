@@ -120,7 +120,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             addView(label("Pacer", 30f, Color.WHITE), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            pageButton = ImageButton(this).apply {
+            pageButton = ImageButton(this@MainActivity).apply {
                 setImageResource(R.drawable.ic_settings)
                 imageTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
                 background = null
