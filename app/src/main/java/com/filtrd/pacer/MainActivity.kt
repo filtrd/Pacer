@@ -133,10 +133,17 @@ class MainActivity : Activity() {
             setPadding(0, dp(2), 0, dp(28))
         })
 
-        val stats = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        timeStat = stat(stats, "00:00", "TIME")
-        distanceStat = stat(stats, "0.00 km", "DISTANCE")
-        paceStat = stat(stats, "--:-- /km", "AVG PACE")
+        val stats = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(stat(this, "00:00", "TIME"))
+            addView(space(16))
+            addView(stat(this, "0.00 km", "DISTANCE"))
+            addView(space(16))
+            addView(stat(this, "--:-- /km", "AVG PACE"))
+        }
+        timeStat = stats.getChildAt(0).let { (it as LinearLayout).getChildAt(0) as TextView }
+        distanceStat = stats.getChildAt(2).let { (it as LinearLayout).getChildAt(0) as TextView }
+        paceStat = stats.getChildAt(4).let { (it as LinearLayout).getChildAt(0) as TextView }
         runContent.addView(stats)
         runContent.addView(space(12))
         settingsContent.addView(label("SETTINGS", 18f, Color.WHITE).apply {
