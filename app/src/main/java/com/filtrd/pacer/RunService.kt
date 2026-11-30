@@ -52,6 +52,9 @@ class RunService : Service(), LocationListener {
     private var announceTime = true
     private var announceDistance = true
     private var announcePace = true
+    private var paceTargetEnabled = false
+    private var paceTargetSeconds = 330
+    private var lastPaceStatus = 0
     private var nextTime = 0L
     private var nextDistance = 0.0
 
@@ -101,6 +104,8 @@ class RunService : Service(), LocationListener {
                 announceTime = intent.getBooleanExtra("announceTime", true)
                 announceDistance = intent.getBooleanExtra("announceDistance", true)
                 announcePace = intent.getBooleanExtra("announcePace", true)
+                paceTargetEnabled = intent.getBooleanExtra("paceTargetEnabled", false)
+                paceTargetSeconds = intent.getIntExtra("paceTargetSeconds", 330).coerceIn(180, 600)
                 startForeground(NOTIFICATION_ID, notification("Waiting for GPS"))
                 beginRun()
             }
@@ -121,6 +126,7 @@ class RunService : Service(), LocationListener {
         startTime = SystemClock.elapsedRealtime()
         nextTime = timeInterval
         nextDistance = distanceInterval
+        lastPaceStatus = 0
         lastLocation = null
         running = true
         paused = false
@@ -199,6 +205,24 @@ class RunService : Service(), LocationListener {
             while (distance >= nextDistance) nextDistance += distanceInterval
         }
         if (announce) speakUpdate()
+        checkPaceTarget()
+    }
+
+    private fun checkPaceTarget() {
+        if (!paceTargetEnabled || distance <= 20.0) return
+        val paceSeconds = elapsed().toDouble() / 1000.0 / (distance / 1000.0)
+        val status = when {
+            paceSeconds < paceTargetSeconds -> -1
+            paceSeconds > paceTargetSeconds -> 1
+            else -> 0
+        }
+        if (status != 0 && status != lastPaceStatus) {
+            audioManager.requestAudioFocus(audioFocusRequest)
+            val message = if (status < 0) "You're running faster than your target pace."
+                else "You're running slower than your target pace."
+            tts?.speak(message, TextToSpeech.QUEUE_ADD, null, "pace_warning")
+        }
+        lastPaceStatus = status
     }
 
     private fun speakUpdate() {
