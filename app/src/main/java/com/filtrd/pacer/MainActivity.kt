@@ -132,6 +132,7 @@ class MainActivity : Activity() {
         included.addView(announceTime)
         included.addView(announceDistance)
         included.addView(announcePace)
+        included.addView(paceTargetEnabled)
         root.addView(included)
         section(root, "Announcements Intervals")
 
@@ -178,7 +179,6 @@ class MainActivity : Activity() {
         root.addView(sliderRow(distanceEnabled, distanceSlider, distanceValue))
 
         section(root, "Pace Warnings")
-        paceTargetEnabled = option("Pace target", "paceTargetEnabled")
         val initialTarget = (prefs.getInt("paceTargetSeconds", 330)).coerceIn(180, 600)
         paceTargetValue = label(formatInterval(initialTarget), 16f, Color.WHITE)
         paceTargetSlider = SeekBar(this).apply {
