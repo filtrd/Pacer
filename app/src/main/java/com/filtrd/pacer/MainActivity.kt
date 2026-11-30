@@ -105,8 +105,8 @@ class MainActivity : Activity() {
         distanceStat = stat(stats, "0.00 km", "DISTANCE")
         paceStat = stat(stats, "--:-- /km", "AVG PACE")
         root.addView(stats)
-        root.addView(space(24))
-        root.addView(label("DISTANCE UNIT", 12f, Color.LTGRAY))
+        root.addView(space(12))
+        section(root, "Distance Units")
         distanceUnit = prefs.getString("distanceUnit", "km") ?: "km"
         distanceStat.text = if (distanceUnit == "miles") "0.00 miles" else "0.00 km"
         paceStat.text = "--:--" + paceUnit()
@@ -124,24 +124,16 @@ class MainActivity : Activity() {
             }
         }
         root.addView(unitOptions)
-        root.addView(space(12))
-        root.addView(label("VOICE ANNOUNCEMENTS", 12f, Color.LTGRAY))
+        section(root, "Voice Announcements")
         val included = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         announceTime = option("Time", "announceTime")
         announceDistance = option("Distance", "announceDistance")
         announcePace = option("Avg pace", "announcePace")
-        paceTargetEnabled = option("Pace target", "paceTargetEnabled")
         included.addView(announceTime)
         included.addView(announceDistance)
         included.addView(announcePace)
         root.addView(included)
-        root.addView(View(this).apply {
-            setBackgroundColor(Color.rgb(55, 60, 62))
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
-                topMargin = dp(12)
-                bottomMargin = dp(12)
-            }
-        })
+        section(root, "Announcements Intervals")
 
         timeEnabled = CheckBox(this).apply {
             text = "Time interval"
@@ -185,6 +177,8 @@ class MainActivity : Activity() {
         })
         root.addView(sliderRow(distanceEnabled, distanceSlider, distanceValue))
 
+        section(root, "Pace Warnings")
+        paceTargetEnabled = option("Pace target", "paceTargetEnabled")
         val initialTarget = (prefs.getInt("paceTargetSeconds", 330)).coerceIn(180, 600)
         paceTargetValue = label(formatInterval(initialTarget), 16f, Color.WHITE)
         paceTargetSlider = SeekBar(this).apply {
@@ -232,6 +226,17 @@ class MainActivity : Activity() {
                 updateButtons(false, false)
             }
         }
+    }
+
+    private fun section(root: LinearLayout, title: String) {
+        root.addView(View(this).apply {
+            setBackgroundColor(Color.rgb(55, 60, 62))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
+                topMargin = dp(12)
+                bottomMargin = dp(12)
+            }
+        })
+        root.addView(label(title, 12f, Color.LTGRAY))
     }
 
     private fun paceUnit() = if (distanceUnit == "miles") " /mile" else " /km"
