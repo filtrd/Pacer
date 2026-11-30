@@ -184,6 +184,7 @@ class RunService : Service(), LocationListener {
     }
 
     private fun finishRun() {
+        if (running) elapsedBeforePause = elapsed()
         running = false
         paused = false
         autoPaused = false
@@ -322,9 +323,12 @@ class RunService : Service(), LocationListener {
         val timeText = "%02d:%02d".format(seconds / 60, seconds % 60)
         val totalSeconds = elapsedTotal() / 1000
         val elapsedText = "%02d:%02d".format(totalSeconds / 60, totalSeconds % 60)
+        val pausedSeconds = ((elapsedTotal() - elapsed()) / 1000).coerceAtLeast(0)
+        val pausedText = "%02d:%02d".format(pausedSeconds / 60, pausedSeconds % 60)
         val distanceText = "%.2f %s".format(Locale.US, measuredDistance, if (distanceMiles) "miles" else "km")
         sendBroadcast(Intent(ACTION_UPDATE).setPackage(packageName)
             .putExtra("time", timeText).putExtra("elapsedTime", elapsedText)
+            .putExtra("pausedTime", pausedText)
             .putExtra("distance", distanceText).putExtra("pace", paceText))
         val status = if (paused) "Paused" else "$distanceText · $timeText"
         (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIFICATION_ID, notification(status))
