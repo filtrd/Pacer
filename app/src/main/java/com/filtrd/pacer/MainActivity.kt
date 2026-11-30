@@ -120,7 +120,9 @@ class MainActivity : Activity() {
             isChecked = prefs.getBoolean("distanceEnabled", true)
         }
         distanceInput = input(prefs.getString("distanceInterval", "1") ?: "1")
-        root.addView(intervalRow(distanceEnabled, distanceInput, "km"))
+        root.addView(intervalRow(distanceEnabled, distanceInput, label("km", 16f, Color.WHITE).apply {
+            gravity = Gravity.CENTER_VERTICAL
+        }))
         root.addView(space(24))
 
         startButton = button("Start")
@@ -147,7 +149,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun intervalRow(check: CheckBox, input: EditText, unit: Spinner) =
+    private fun intervalRow(check: CheckBox, input: EditText, unit: View) =
         LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(check)
