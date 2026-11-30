@@ -10,14 +10,13 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
-import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.CheckBox
-import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 
@@ -28,8 +27,10 @@ class MainActivity : Activity() {
     private lateinit var announceTime: CheckBox
     private lateinit var announceDistance: CheckBox
     private lateinit var announcePace: CheckBox
-    private lateinit var timeInput: EditText
-    private lateinit var distanceInput: EditText
+    private lateinit var timeSlider: SeekBar
+    private lateinit var distanceSlider: SeekBar
+    private lateinit var timeValue: TextView
+    private lateinit var distanceValue: TextView
     private lateinit var timeStat: TextView
     private lateinit var distanceStat: TextView
     private lateinit var paceStat: TextView
@@ -115,21 +116,41 @@ class MainActivity : Activity() {
         }
         val savedInterval = prefs.getString("timeInterval", "5") ?: "5"
         val savedUnit = prefs.getString("timeUnit", "minutes") ?: "minutes"
-        val totalSeconds = savedInterval.toLongOrNull()?.let {
-            if (savedUnit == "seconds") it else it * 60
-        } ?: 300L
-        timeInput = input("%02d:%02d".format(totalSeconds / 60, totalSeconds % 60))
-        root.addView(intervalRow(timeEnabled, timeInput))
+        val savedMinutes = savedInterval.toLongOrNull()?.let {
+            if (savedUnit == "seconds") ((it + 59) / 60).coerceAtLeast(1) else it
+        } ?: savedInterval.split(":").let { parts ->
+            val mins = parts.getOrNull(0)?.toLongOrNull() ?: 5L
+            val secs = parts.getOrNull(1)?.toLongOrNull() ?: 0L
+            mins + if (secs >= 30) 1 else 0
+        }
+        val initialMinutes = savedMinutes.coerceIn(1, 15).toInt()
+        timeValue = label("$initialMinutes min", 16f, Color.WHITE)
+        timeSlider = SeekBar(this).apply {
+            max = 14
+            progress = initialMinutes - 1
+        }
+        timeSlider.setOnSeekBarChangeListener(sliderListener { value ->
+            timeValue.text = "$value min"
+        })
+        root.addView(sliderRow(timeEnabled, timeSlider, timeValue))
 
         distanceEnabled = CheckBox(this).apply {
             text = "Every"
             setTextColor(Color.WHITE)
             isChecked = prefs.getBoolean("distanceEnabled", true)
         }
-        distanceInput = input(prefs.getString("distanceInterval", "1") ?: "1")
-        root.addView(intervalRow(distanceEnabled, distanceInput, label("km", 16f, Color.WHITE).apply {
-            gravity = Gravity.CENTER_VERTICAL
-        }))
+        val savedDistance = (prefs.getString("distanceInterval", "1") ?: "1")
+            .toFloatOrNull()?.coerceIn(0.5f, 10f) ?: 1f
+        val initialDistance = (kotlin.math.round(savedDistance * 2) / 2).coerceIn(0.5f, 10f)
+        distanceValue = label("%.1f km".format(java.util.Locale.US, initialDistance), 16f, Color.WHITE)
+        distanceSlider = SeekBar(this).apply {
+            max = 19
+            progress = (initialDistance * 2).toInt() - 1
+        }
+        distanceSlider.setOnSeekBarChangeListener(sliderListener { value ->
+            distanceValue.text = "%.1f km".format(java.util.Locale.US, value / 2f)
+        })
+        root.addView(sliderRow(distanceEnabled, distanceSlider, distanceValue))
         root.addView(space(24))
 
         startButton = button("Start")
@@ -162,25 +183,31 @@ class MainActivity : Activity() {
         isChecked = prefs.getBoolean(key, true)
     }
 
-    private fun intervalRow(check: CheckBox, input: EditText, unit: View? = null) =
+    private fun sliderRow(check: CheckBox, slider: SeekBar, value: TextView) =
         LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(check)
-            addView(input, LinearLayout.LayoutParams(dp(if (unit == null) 100 else 76), dp(48)).apply {
-                leftMargin = dp(12)
-                rightMargin = dp(8)
+            addView(slider, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                leftMargin = dp(8)
+                rightMargin = dp(12)
             })
-            unit?.let { addView(it, LinearLayout.LayoutParams(dp(110), dp(48))) }
+            addView(value, LinearLayout.LayoutParams(dp(64), dp(48)).apply {
+                gravity = Gravity.CENTER_VERTICAL
+            })
         }
 
+    private fun sliderListener(onChange: (Int) -> Unit) = object : SeekBar.OnSeekBarChangeListener {
+        override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+            onChange(progress + 1)
+        }
+        override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+        override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+    }
+
     private fun startRun() {
-        val timeParts = timeInput.text.toString().trim().split(":")
-        val minutes = timeParts.getOrNull(0)?.toLongOrNull()
-        val seconds = timeParts.getOrNull(1)?.toLongOrNull()
-        val intervalSeconds = if (timeParts.size == 2 && minutes != null && seconds != null &&
-            minutes >= 0 && minutes <= Long.MAX_VALUE / 60 && seconds in 0..59
-        ) minutes * 60 + seconds else 0L
-        val kilometres = distanceInput.text.toString().toFloatOrNull() ?: 0f
+        val minutes = timeSlider.progress + 1
+        val intervalSeconds = minutes * 60L
+        val kilometres = (distanceSlider.progress + 1) / 2f
         if ((timeEnabled.isChecked && intervalSeconds <= 0) ||
             (distanceEnabled.isChecked && kilometres <= 0f) ||
             (!timeEnabled.isChecked && !distanceEnabled.isChecked) ||
@@ -205,9 +232,9 @@ class MainActivity : Activity() {
             .putBoolean("announceTime", announceTime.isChecked)
             .putBoolean("announceDistance", announceDistance.isChecked)
             .putBoolean("announcePace", announcePace.isChecked)
-            .putString("timeInterval", "%02d:%02d".format(intervalSeconds / 60, intervalSeconds % 60))
+            .putString("timeInterval", minutes.toString())
             .remove("timeUnit")
-            .putString("distanceInterval", distanceInput.text.toString())
+            .putString("distanceInterval", kilometres.toString())
             .apply()
         val intent = Intent(this, RunService::class.java).setAction(RunService.ACTION_START)
             .putExtra("timeEnabled", timeEnabled.isChecked)
@@ -236,9 +263,9 @@ class MainActivity : Activity() {
             else -> "Start"
         }
         timeEnabled.isEnabled = !running
-        timeInput.isEnabled = !running
+        timeSlider.isEnabled = !running
         distanceEnabled.isEnabled = !running
-        distanceInput.isEnabled = !running
+        distanceSlider.isEnabled = !running
         val hasStats = prefs.getBoolean("hasStats", false)
         stopButton.text = if (running || !hasStats) "Stop" else "Clear"
         stopButton.isEnabled = running || hasStats
@@ -254,16 +281,6 @@ class MainActivity : Activity() {
         column.addView(label(caption, 10f, Color.GRAY))
         parent.addView(column, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         return number
-    }
-
-    private fun input(value: String) = EditText(this).apply {
-        setSingleLine()
-        setText(value)
-        setTextColor(Color.WHITE)
-        inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-        textSize = 16f
-        setPadding(dp(10), 0, dp(10), 0)
-        setBackgroundColor(Color.rgb(38, 42, 45))
     }
 
     private fun button(value: String) = Button(this).apply {
