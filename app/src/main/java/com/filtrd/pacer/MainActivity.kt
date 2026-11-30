@@ -108,6 +108,8 @@ class MainActivity : Activity() {
         root.addView(space(24))
         root.addView(label("DISTANCE UNIT", 12f, Color.LTGRAY))
         distanceUnit = prefs.getString("distanceUnit", "km") ?: "km"
+        distanceStat.text = if (distanceUnit == "miles") "0.00 miles" else "0.00 km"
+        paceStat.text = "--:--" + paceUnit()
         unitOptions = RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
             val km = RadioButton(this@MainActivity).apply { text = "Kilometres"; setTextColor(Color.WHITE); id = View.generateViewId() }
@@ -225,7 +227,7 @@ class MainActivity : Activity() {
             } else {
                 prefs.edit().putBoolean("hasStats", false).apply()
                 timeStat.text = "00:00"
-                distanceStat.text = "0.00 " + distanceUnit
+                distanceStat.text = if (distanceUnit == "miles") "0.00 miles" else "0.00 km"
                 paceStat.text = "--:-- /" + distanceUnit
                 updateButtons(false, false)
             }
