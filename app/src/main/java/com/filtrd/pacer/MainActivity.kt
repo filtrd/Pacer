@@ -186,13 +186,13 @@ class MainActivity : Activity() {
         root.addView(sliderRow(distanceEnabled, distanceSlider, distanceValue))
 
         val initialTarget = (prefs.getInt("paceTargetSeconds", 330)).coerceIn(180, 600)
-        paceTargetValue = label(formatInterval(initialTarget) + paceUnit(), 16f, Color.WHITE)
+        paceTargetValue = label(formatInterval(initialTarget), 16f, Color.WHITE)
         paceTargetSlider = SeekBar(this).apply {
             max = 420
             progress = initialTarget - 180
         }
         paceTargetSlider.setOnSeekBarChangeListener(sliderListener { step ->
-            paceTargetValue.text = formatInterval(step + 179) + paceUnit()
+            paceTargetValue.text = formatInterval(step + 179)
         })
         val targetRow = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -237,11 +237,11 @@ class MainActivity : Activity() {
     private fun paceUnit() = if (distanceUnit == "miles") " /mile" else " /km"
 
     private fun formatDistanceInterval(value: Float) =
-        "%.1f %s".format(java.util.Locale.US, value, distanceUnit)
+        "%.1f".format(java.util.Locale.US, value)
 
     private fun updateUnitLabels() {
         distanceValue.text = formatDistanceInterval((distanceSlider.progress + 1) / 2f)
-        paceTargetValue.text = formatInterval(paceTargetSlider.progress + 180) + paceUnit()
+        paceTargetValue.text = formatInterval(paceTargetSlider.progress + 180)
         distanceStat.text = if (distanceUnit == "miles") "0.00 miles" else "0.00 km"
         paceStat.text = "--:--" + paceUnit()
     }
