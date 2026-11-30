@@ -135,11 +135,11 @@ class MainActivity : Activity() {
 
         val stats = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(stat(this, "00:00", "TIME"))
+            stat(this, "00:00", "TIME")
             addView(space(16))
-            addView(stat(this, "0.00 km", "DISTANCE"))
+            stat(this, "0.00 km", "DISTANCE")
             addView(space(16))
-            addView(stat(this, "--:-- /km", "AVG PACE"))
+            stat(this, "--:-- /km", "AVG PACE")
         }
         timeStat = stats.getChildAt(0).let { (it as LinearLayout).getChildAt(0) as TextView }
         distanceStat = stats.getChildAt(2).let { (it as LinearLayout).getChildAt(0) as TextView }
