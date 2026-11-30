@@ -6,6 +6,9 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
@@ -35,6 +38,8 @@ class RunService : Service(), LocationListener {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var locationManager: LocationManager
     private var tts: TextToSpeech? = null
+    private lateinit var audioManager: AudioManager
+    private lateinit var audioFocusRequest: AudioFocusRequest
     private var ttsReady = false
     private var running = false
     private var paused = false
@@ -62,10 +67,27 @@ class RunService : Service(), LocationListener {
     override fun onCreate() {
         super.onCreate()
         locationManager = getSystemService(LOCATION_SERVICE) as LocationManager
+        audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
+        val speechAttributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+            .build()
+        audioFocusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+            .setAudioAttributes(speechAttributes)
+            .setOnAudioFocusChangeListener { }
+            .build()
         createChannel()
         tts = TextToSpeech(this) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
-            if (ttsReady) tts?.language = Locale.getDefault()
+            if (ttsReady) {
+                tts?.language = Locale.getDefault()
+                tts?.setAudioAttributes(speechAttributes)
+                tts?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) {}
+                    override fun onDone(utteranceId: String?) = abandonAudioFocus()
+                    override fun onError(utteranceId: String?) = abandonAudioFocus()
+                })
+            }
         }
     }
 
@@ -191,8 +213,15 @@ class RunService : Service(), LocationListener {
             parts.add(if (pace > 0) "Average pace " + pace.toInt() + " minutes " +
                 ((pace * 60).toInt() % 60) + " seconds per kilometre" else "Pace not available yet")
         }
-        if (parts.isNotEmpty()) tts?.speak(parts.joinToString(". ") + ".",
-            TextToSpeech.QUEUE_FLUSH, null, "pacer_update")
+        if (parts.isNotEmpty()) {
+            audioManager.requestAudioFocus(audioFocusRequest)
+            tts?.speak(parts.joinToString(". ") + ".",
+                TextToSpeech.QUEUE_FLUSH, null, "pacer_update")
+        }
+    }
+
+    private fun abandonAudioFocus() {
+        audioManager.abandonAudioFocusRequest(audioFocusRequest)
     }
 
     private fun updateDisplay() {
@@ -248,6 +277,7 @@ class RunService : Service(), LocationListener {
     override fun onDestroy() {
         finishRun()
         tts?.stop()
+        abandonAudioFocus()
         tts?.shutdown()
         super.onDestroy()
     }
