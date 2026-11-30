@@ -111,7 +111,6 @@ class MainActivity : Activity() {
         included.addView(announceTime)
         included.addView(announceDistance)
         included.addView(announcePace)
-        included.addView(paceTargetEnabled)
         root.addView(included)
         root.addView(View(this).apply {
             setBackgroundColor(Color.rgb(55, 60, 62))
@@ -174,7 +173,7 @@ class MainActivity : Activity() {
         })
         val targetRow = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(label("Target", 14f, Color.LTGRAY))
+            addView(paceTargetEnabled)
             addView(LinearLayout(this@MainActivity).apply {
                 gravity = Gravity.CENTER_VERTICAL
                 addView(paceTargetSlider, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
