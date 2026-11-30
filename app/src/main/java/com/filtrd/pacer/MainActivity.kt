@@ -227,7 +227,7 @@ class MainActivity : Activity() {
                 (parts.getOrNull(1)?.toLongOrNull() ?: 0L)
         }
         val initialSeconds = ((savedSeconds.coerceIn(30, 900) + 15) / 30 * 30).toInt()
-        timeValue = label(formatInterval(initialSeconds), 16f, Color.WHITE)
+        timeValue = label(formatInterval(initialSeconds), 16f, Color.rgb(65, 73, 76))
         timeSlider = SeekBar(this).apply {
             max = 29
             progress = initialSeconds / 30 - 1
@@ -250,7 +250,7 @@ class MainActivity : Activity() {
         val savedDistance = (prefs.getString("distanceInterval", "1") ?: "1")
             .toFloatOrNull()?.coerceIn(0.5f, 10f) ?: 1f
         val initialDistance = (kotlin.math.round(savedDistance * 2) / 2).coerceIn(0.5f, 10f)
-        distanceValue = label(formatDistanceInterval(initialDistance), 16f, Color.WHITE)
+        distanceValue = label(formatDistanceInterval(initialDistance), 16f, Color.rgb(65, 73, 76))
         distanceSlider = SeekBar(this).apply {
             max = 19
             progress = (initialDistance * 2).toInt() - 1
@@ -267,7 +267,7 @@ class MainActivity : Activity() {
 
         section(settingsContent, "Pace Warnings")
         val initialTarget = (prefs.getInt("paceTargetSeconds", 330)).coerceIn(180, 600)
-        paceTargetValue = label(formatInterval(initialTarget), 16f, Color.WHITE)
+        paceTargetValue = label(formatInterval(initialTarget), 16f, Color.rgb(65, 73, 76))
         paceTargetSlider = SeekBar(this).apply {
             max = 420
             progress = initialTarget - 180
