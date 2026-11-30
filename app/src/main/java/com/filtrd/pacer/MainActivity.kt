@@ -235,6 +235,10 @@ class MainActivity : Activity() {
             running && paused -> "Resume"
             else -> "Start"
         }
+        timeEnabled.isEnabled = !running
+        timeInput.isEnabled = !running
+        distanceEnabled.isEnabled = !running
+        distanceInput.isEnabled = !running
         val hasStats = prefs.getBoolean("hasStats", false)
         stopButton.text = if (running || !hasStats) "Stop" else "Clear"
         stopButton.isEnabled = running || hasStats
