@@ -173,8 +173,8 @@ class MainActivity : Activity() {
         paceStat.text = "--:--" + paceUnit()
         unitOptions = RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
-            val km = RadioButton(this@MainActivity).apply { text = "Kilometres"; setTextColor(Color.rgb(45, 50, 52)); id = View.generateViewId() }
-            val miles = RadioButton(this@MainActivity).apply { text = "Miles"; setTextColor(Color.rgb(45, 50, 52)); id = View.generateViewId() }
+            val km = RadioButton(this@MainActivity).apply { text = "Kilometres"; setTextColor(Color.rgb(45, 50, 52)); id = View.generateViewId(); styleChoice(this) }
+            val miles = RadioButton(this@MainActivity).apply { text = "Miles"; setTextColor(Color.rgb(45, 50, 52)); id = View.generateViewId(); styleChoice(this) }
             addView(km)
             addView(miles)
             check(if (distanceUnit == "miles") miles.id else km.id)
@@ -189,6 +189,7 @@ class MainActivity : Activity() {
         detectStopping = CheckBox(this).apply {
             text = "Automatically pause when stopped"
             setTextColor(Color.rgb(45, 50, 52))
+            styleChoice(this)
             isChecked = prefs.getBoolean("detectStopping", true)
         }
         settingsContent.addView(detectStopping)
@@ -214,6 +215,7 @@ class MainActivity : Activity() {
         timeEnabled = CheckBox(this).apply {
             text = "Time interval"
             setTextColor(Color.rgb(45, 50, 52))
+            styleChoice(this)
             isChecked = prefs.getBoolean("timeEnabled", true)
         }
         val savedInterval = prefs.getString("timeInterval", "5") ?: "5"
@@ -242,6 +244,7 @@ class MainActivity : Activity() {
         distanceEnabled = CheckBox(this).apply {
             text = "Distance interval"
             setTextColor(Color.rgb(45, 50, 52))
+            styleChoice(this)
             isChecked = prefs.getBoolean("distanceEnabled", true)
         }
         val savedDistance = (prefs.getString("distanceInterval", "1") ?: "1")
@@ -371,7 +374,15 @@ class MainActivity : Activity() {
     private fun option(text: String, key: String) = CheckBox(this).apply {
         this.text = text
         setTextColor(Color.rgb(45, 50, 52))
+        styleChoice(this)
         isChecked = prefs.getBoolean(key, true)
+    }
+
+    private fun styleChoice(view: android.widget.CompoundButton) {
+        view.buttonTintList = android.content.res.ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+            intArrayOf(Color.rgb(55, 76, 78), Color.rgb(239, 241, 242))
+        )
     }
 
     private fun sliderRow(check: CheckBox, slider: SeekBar, value: TextView) =
