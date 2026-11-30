@@ -172,7 +172,7 @@ class MainActivity : Activity() {
                 leftMargin = dp(8)
                 rightMargin = dp(12)
             })
-            addView(paceTargetValue, LinearLayout.LayoutParams(dp(76), dp(48)).apply {
+            addView(paceTargetValue, LinearLayout.LayoutParams(dp(88), dp(48)).apply {
                 gravity = Gravity.CENTER_VERTICAL
             })
         }
@@ -238,7 +238,7 @@ class MainActivity : Activity() {
         val kilometres = (distanceSlider.progress + 1) / 2f
         if ((timeEnabled.isChecked && intervalSeconds <= 0) ||
             (distanceEnabled.isChecked && kilometres <= 0f) ||
-            (!timeEnabled.isChecked && !distanceEnabled.isChecked) ||
+            (!timeEnabled.isChecked && !distanceEnabled.isChecked && !paceTargetEnabled.isChecked) ||
             (!announceTime.isChecked && !announceDistance.isChecked && !announcePace.isChecked && !paceTargetEnabled.isChecked)
         ) {
             Toast.makeText(this, "Set a valid interval and select something to announce.", Toast.LENGTH_SHORT).show()
