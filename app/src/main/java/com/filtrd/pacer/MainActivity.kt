@@ -175,6 +175,8 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(18), dp(16), dp(18))
             background = rounded(Color.rgb(245, 246, 247), 16)
+            paceStat = stat(this, "--:-- /km", "AVG PACE")
+            addView(space(16))
             timeStat = stat(this, "00:00", "RUN TIME")
             addView(space(16))
             pausedStat = stat(this, "00:00", "PAUSED TIME", true)
@@ -182,8 +184,6 @@ class MainActivity : Activity() {
             elapsedStat = stat(this, "00:00", "ELAPSED TIME")
             addView(space(16))
             distanceStat = stat(this, "0.00 km", "DISTANCE")
-            addView(space(16))
-            paceStat = stat(this, "--:-- /km", "AVG PACE")
         }
         runContent.addView(stats)
         runContent.addView(space(12))
@@ -191,6 +191,19 @@ class MainActivity : Activity() {
             letterSpacing = 0.18f
             setPadding(0, dp(2), 0, dp(28))
         })
+        section(settingsContent, "Pace Warnings")
+        paceTargetEnabled = option("Pace warning", "paceTargetEnabled")
+        val initialTarget = (prefs.getInt("paceTargetSeconds", 330)).coerceIn(180, 600)
+        paceTargetValue = label(formatInterval(initialTarget), 16f, Color.rgb(65, 73, 76))
+        paceTargetSlider = SeekBar(this).apply {
+            progressDrawable = sliderTrack()
+            max = 420
+            progress = initialTarget - 180
+        }
+        paceTargetSlider.setOnSeekBarChangeListener(sliderListener { step ->
+            paceTargetValue.text = formatInterval(step + 180)
+        })
+        settingsContent.addView(sliderRow(paceTargetEnabled, paceTargetSlider, paceTargetValue))
         section(settingsContent, "Distance Units")
         (settingsContent.getChildAt(settingsContent.childCount - 1).layoutParams as LinearLayout.LayoutParams).topMargin = 0
         distanceUnit = prefs.getString("distanceUnit", "km") ?: "km"
@@ -294,19 +307,6 @@ class MainActivity : Activity() {
         }
         updateIntervalControls(prefs.getBoolean("running", false))
 
-        section(settingsContent, "Pace Warnings")
-        paceTargetEnabled = option("Pace warning", "paceTargetEnabled")
-        val initialTarget = (prefs.getInt("paceTargetSeconds", 330)).coerceIn(180, 600)
-        paceTargetValue = label(formatInterval(initialTarget), 16f, Color.rgb(65, 73, 76))
-        paceTargetSlider = SeekBar(this).apply {
-            progressDrawable = sliderTrack()
-            max = 420
-            progress = initialTarget - 180
-        }
-        paceTargetSlider.setOnSeekBarChangeListener(sliderListener { step ->
-            paceTargetValue.text = formatInterval(step + 180)
-        })
-        settingsContent.addView(sliderRow(paceTargetEnabled, paceTargetSlider, paceTargetValue))
         settingsContent.addView(space(24))
 
         startButton = button("Start")
