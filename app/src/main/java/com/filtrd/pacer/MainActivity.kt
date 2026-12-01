@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.BroadcastReceiver
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -16,7 +17,9 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.os.Build
 import android.os.Bundle
+import android.view.DragEvent
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -396,44 +399,67 @@ class MainActivity : Activity() {
 
     private fun renderAnnouncementOrder() {
         announcementOrderContainer.removeAllViews()
-        announcementOrder.forEachIndexed { index, key ->
+        announcementOrderContainer.setOnDragListener { _, event ->
+            when (event.action) {
+                DragEvent.ACTION_DRAG_STARTED -> true
+                DragEvent.ACTION_DRAG_LOCATION -> true
+                DragEvent.ACTION_DROP -> {
+                    val key = event.clipData.getItemAt(0).text?.toString()
+                    if (key in announcementOrder) {
+                        var target = announcementOrderContainer.childCount
+                        for (i in 0 until announcementOrderContainer.childCount) {
+                            val row = announcementOrderContainer.getChildAt(i)
+                            if (event.y < row.top + row.height / 2f) {
+                                target = i
+                                break
+                            }
+                        }
+                        moveAnnouncementTo(key!!, target)
+                    }
+                    true
+                }
+                DragEvent.ACTION_DRAG_ENDED -> {
+                    for (i in 0 until announcementOrderContainer.childCount) {
+                        announcementOrderContainer.getChildAt(i).alpha = 1f
+                    }
+                    true
+                }
+                else -> true
+            }
+        }
+        announcementOrder.forEach { key ->
             val check = announcementCheck(key)
             (check.parent as? ViewGroup)?.removeView(check)
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 addView(check, LinearLayout.LayoutParams(0, dp(48), 1f))
-                addView(Button(this@MainActivity).apply {
-                    text = "↑"
-                    textSize = 18f
-                    isAllCaps = false
-                    setTextColor(Color.rgb(45, 50, 52))
-                    background = null
-                    isEnabled = index > 0
-                    contentDescription = "Move " + check.text + " up"
-                    setOnClickListener { moveAnnouncement(key, -1) }
-                }, LinearLayout.LayoutParams(dp(44), dp(44)))
-                addView(Button(this@MainActivity).apply {
-                    text = "↓"
-                    textSize = 18f
-                    isAllCaps = false
-                    setTextColor(Color.rgb(45, 50, 52))
-                    background = null
-                    isEnabled = index < announcementOrder.lastIndex
-                    contentDescription = "Move " + check.text + " down"
-                    setOnClickListener { moveAnnouncement(key, 1) }
-                }, LinearLayout.LayoutParams(dp(44), dp(44)))
+                addView(label("⠿", 24f, Color.rgb(90, 105, 108)).apply {
+                    gravity = Gravity.CENTER
+                    contentDescription = "Drag to reorder"
+                    setOnLongClickListener {
+                        val data = ClipData.newPlainText("announcement", key)
+                        val shadow = View.DragShadowBuilder(this)
+                        if (Build.VERSION.SDK_INT >= 24) startDragAndDrop(data, shadow, key, 0)
+                        else @Suppress("DEPRECATION") startDrag(data, shadow, key, 0)
+                        row.alpha = 0.45f
+                        true
+                    }
+                }, LinearLayout.LayoutParams(dp(48), dp(48)))
             }
+            row.tag = key
             announcementOrderContainer.addView(row)
         }
     }
 
-    private fun moveAnnouncement(key: String, direction: Int) {
+    private fun moveAnnouncementTo(key: String, target: Int) {
         val index = announcementOrder.indexOf(key)
-        val target = index + direction
-        if (index < 0 || target !in announcementOrder.indices) return
+        if (index < 0) return
+        val destination = (if (index < target) target - 1 else target)
+            .coerceIn(0, announcementOrder.lastIndex)
+        if (index == destination) return
         announcementOrder.removeAt(index)
-        announcementOrder.add(target, key)
+        announcementOrder.add(destination, key)
         prefs.edit().putString("announcementOrder", announcementOrder.joinToString(",")).apply()
         if (prefs.getBoolean("running", false)) {
             startService(Intent(this, RunService::class.java).setAction(RunService.ACTION_ORDER)
