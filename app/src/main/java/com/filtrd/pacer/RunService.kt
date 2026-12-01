@@ -297,9 +297,8 @@ class RunService : Service(), LocationListener {
         }
         if (status != 0 && status != lastPaceStatus) {
             val difference = kotlin.math.abs(paceSeconds - paceTargetSeconds).toInt()
-            val unit = if (distanceMiles) "per mile" else "per kilometre"
             val direction = if (status < 0) "faster" else "slower"
-            val message = "You\u0027re $difference seconds $unit $direction than target."
+            val message = "$difference seconds $direction."
             audioManager.requestAudioFocus(audioFocusRequest)
             tts?.speak(message, TextToSpeech.QUEUE_ADD, null, "pace_warning")
         }
@@ -318,8 +317,8 @@ class RunService : Service(), LocationListener {
         val measuredDistance = distance / distanceUnitMetres()
         val pace = if (measuredDistance > 0.02) elapsed().toDouble() / 60_000.0 / measuredDistance else 0.0
         val parts = mutableListOf<String>()
-        if (announceTime) parts.add((seconds / 60).toString() + " minutes " + (seconds % 60) + " seconds")
-        if (announceDistance) parts.add("%.2f".format(Locale.US, measuredDistance) + if (distanceMiles) " miles" else " kilometres")
+        if (announceTime) parts.add("Time: " + (seconds / 60) + " minutes " + (seconds % 60) + " seconds")
+        if (announceDistance) parts.add("Distance: " + "%.2f".format(Locale.US, measuredDistance) + if (distanceMiles) " miles" else " kilometres")
         if (announcePace) {
             parts.add(if (pace > 0) "Average pace " + pace.toInt() + " minutes " +
                 ((pace * 60).toInt() % 60) + if (distanceMiles) " seconds per mile" else " seconds per kilometre" else "Pace not available yet")
