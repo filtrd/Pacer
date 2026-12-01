@@ -71,6 +71,7 @@ class MainActivity : Activity() {
     private lateinit var distanceStat: TextView
     private lateinit var paceStat: TextView
     private lateinit var splitList: LinearLayout
+    private lateinit var splitSection: LinearLayout
     private lateinit var startButton: Button
     private lateinit var stopButton: Button
     private lateinit var receiver: BroadcastReceiver
@@ -378,7 +379,11 @@ class MainActivity : Activity() {
         stopButton = button("Stop").apply { isEnabled = false }
         runContent.addView(startButton)
         runContent.addView(stopButton)
-        runContent.addView(label("SPLITS", 12f, secondaryText).apply {
+        splitSection = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = if (prefs.getBoolean("hasStats", false)) View.VISIBLE else View.GONE
+        }
+        splitSection.addView(label("SPLITS", 12f, secondaryText).apply {
             letterSpacing = 0.12f
             setPadding(0, dp(12), 0, dp(8))
         })
@@ -391,9 +396,10 @@ class MainActivity : Activity() {
             setPadding(dp(8), dp(4), dp(8), dp(4))
         }
         splitScroll.addView(splitList)
-        runContent.addView(splitScroll, LinearLayout.LayoutParams(
+        splitSection.addView(splitScroll, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(144)
         ))
+        runContent.addView(splitSection)
 
         currentDistance = if (distanceUnit == "miles") "0.00 miles" else "0.00 km"
         currentPace = "--:--" + paceUnit()
@@ -760,6 +766,7 @@ class MainActivity : Activity() {
         unitOptions.isEnabled = !running
         for (i in 0 until unitOptions.childCount) unitOptions.getChildAt(i).isEnabled = !running
         val hasStats = prefs.getBoolean("hasStats", false)
+        splitSection.visibility = if (hasStats) View.VISIBLE else View.GONE
         stopButton.text = if (running || !hasStats) "Stop" else "Clear"
         stopButton.isEnabled = running || hasStats
         stopButton.visibility = if (running || hasStats) View.VISIBLE else View.GONE
