@@ -70,6 +70,7 @@ class MainActivity : Activity() {
     private lateinit var elapsedStat: TextView
     private lateinit var distanceStat: TextView
     private lateinit var paceStat: TextView
+    private lateinit var splitList: LinearLayout
     private lateinit var startButton: Button
     private lateinit var stopButton: Button
     private lateinit var receiver: BroadcastReceiver
@@ -108,6 +109,12 @@ class MainActivity : Activity() {
                         pausedStat.text = currentPausedTime
                         distanceStat.text = currentDistance
                         paceStat.text = currentPace
+                        splitList.removeAllViews()
+                        intent.getStringArrayListExtra("splits")?.forEach { split ->
+                            splitList.addView(label(split, 14f, valueText).apply {
+                                setPadding(dp(8), dp(8), dp(8), dp(8))
+                            })
+                        }
                     }
                     RunService.ACTION_STATE -> {
                         val running = intent.getBooleanExtra("running", false)
@@ -362,6 +369,22 @@ class MainActivity : Activity() {
         stopButton = button("Stop").apply { isEnabled = false }
         runContent.addView(startButton)
         runContent.addView(stopButton)
+        runContent.addView(label("SPLITS", 12f, secondaryText).apply {
+            letterSpacing = 0.12f
+            setPadding(0, dp(12), 0, dp(8))
+        })
+        val splitScroll = ScrollView(this).apply {
+            isFillViewport = false
+            background = rounded(statsSurface, 12)
+        }
+        splitList = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+        }
+        splitScroll.addView(splitList)
+        runContent.addView(splitScroll, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(144)
+        ))
 
         currentDistance = if (distanceUnit == "miles") "0.00 miles" else "0.00 km"
         currentPace = "--:--" + paceUnit()
@@ -385,6 +408,7 @@ class MainActivity : Activity() {
                 currentTime = "00:00"
                 currentElapsedTime = "00:00"
                 currentPausedTime = "00:00"
+                splitList.removeAllViews()
                 timeStat.text = currentTime
                 elapsedStat.text = currentElapsedTime
                 distanceStat.text = if (distanceUnit == "miles") "0.00 miles" else "0.00 km"
