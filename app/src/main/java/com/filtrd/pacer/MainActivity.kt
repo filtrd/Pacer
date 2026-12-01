@@ -433,15 +433,10 @@ class MainActivity : Activity() {
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(check)
-            addView(LinearLayout(this@MainActivity).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                addView(slider, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
-                    rightMargin = dp(12)
-                })
-                addView(value, LinearLayout.LayoutParams(dp(64), dp(48)).apply {
-                    gravity = Gravity.CENTER_VERTICAL
-                })
-            })
+            addView(slider, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
+            addView(value, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+            }.also { value.gravity = Gravity.CENTER })
         }
 
     private fun sliderListener(onChange: (Int) -> Unit) = object : SeekBar.OnSeekBarChangeListener {
