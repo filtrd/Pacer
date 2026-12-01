@@ -26,6 +26,7 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.ImageButton
 import android.widget.LinearLayout
+import android.widget.NumberPicker
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
@@ -61,10 +62,11 @@ class MainActivity : Activity() {
     private var distanceUnit = "km"
     private lateinit var timeSlider: SeekBar
     private lateinit var distanceSlider: SeekBar
-    private lateinit var paceTargetSlider: SeekBar
+    private lateinit var paceTargetMinutes: NumberPicker
+    private lateinit var paceTargetSeconds: NumberPicker
     private lateinit var timeValue: TextView
     private lateinit var distanceValue: TextView
-    private lateinit var paceTargetValue: TextView
+    private lateinit var paceTargetUnit: TextView
     private lateinit var timeStat: TextView
     private lateinit var pausedStat: TextView
     private lateinit var elapsedStat: TextView
@@ -275,18 +277,36 @@ class MainActivity : Activity() {
         addSectionSpacing(unitOptions)
         section(settingsContent, "Pace Announcement")
         paceTargetEnabled = option("Pace time", "paceTargetEnabled")
-        val initialTarget = (prefs.getInt("paceTargetSeconds", 330)).coerceIn(180, 600)
-        paceTargetValue = label(formatPaceTarget(initialTarget), 16f, valueText)
-        paceTargetSlider = SeekBar(this).apply {
-            progressDrawable = sliderTrack()
-            thumbTintList = android.content.res.ColorStateList.valueOf(sliderThumbColor)
-            max = 420
-            progress = initialTarget - 180
+        val initialTarget = prefs.getInt("paceTargetSeconds", 330).coerceIn(180, 600)
+        paceTargetMinutes = NumberPicker(this).apply {
+            minValue = 3
+            maxValue = 10
+            value = initialTarget / 60
+            wrapSelectorWheel = false
+            descendantFocusability = NumberPicker.FOCUS_BLOCK_DESCENDANTS
         }
-        paceTargetSlider.setOnSeekBarChangeListener(sliderListener { step ->
-            paceTargetValue.text = formatPaceTarget(step + 180)
-        })
-        settingsContent.addView(sliderRow(paceTargetEnabled, paceTargetSlider, paceTargetValue).also(::addSectionSpacing))
+        paceTargetSeconds = NumberPicker(this).apply {
+            minValue = 0
+            maxValue = 59
+            value = initialTarget % 60
+            setFormatter { "%02d".format(java.util.Locale.US, it) }
+            wrapSelectorWheel = false
+            descendantFocusability = NumberPicker.FOCUS_BLOCK_DESCENDANTS
+        }
+        paceTargetUnit = label(paceUnit(), 14f, secondaryText)
+        val pacePickers = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(paceTargetMinutes, LinearLayout.LayoutParams(dp(76), dp(112)))
+            addView(label(":", 22f, primaryText).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(dp(20), ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(paceTargetSeconds, LinearLayout.LayoutParams(dp(76), dp(112)))
+            addView(paceTargetUnit, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(12) })
+        }
+        settingsContent.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(paceTargetEnabled)
+            addView(pacePickers)
+        }.also(::addSectionSpacing))
         section(settingsContent, "Run Detection")
         detectStopping = CheckBox(this).apply {
             text = "Automatically pause when stopped"
@@ -460,7 +480,7 @@ class MainActivity : Activity() {
         pageButton.contentDescription = if (show) "Back to run" else "Settings"
         if (!show) {
             prefs.edit()
-                .putInt("paceTargetSeconds", paceTargetSlider.progress + 180)
+                .putInt("paceTargetSeconds", selectedPaceTargetSeconds())
                 .putString("timeInterval", formatInterval((timeSlider.progress + 1) * 30))
                 .putString("distanceInterval", ((distanceSlider.progress + 1) / 2f).toString())
                 .putBoolean("announceTime", announceTime.isChecked)
@@ -562,6 +582,8 @@ class MainActivity : Activity() {
 
     private fun paceUnit() = if (distanceUnit == "miles") " /mile" else " /km"
 
+    private fun selectedPaceTargetSeconds() = paceTargetMinutes.value * 60 + paceTargetSeconds.value
+
     private fun formatPaceTarget(seconds: Int) = formatInterval(seconds) + paceUnit()
 
     private fun formatDistanceInterval(value: Float) =
@@ -571,7 +593,7 @@ class MainActivity : Activity() {
 
     private fun updateUnitLabels() {
         distanceValue.text = formatDistanceInterval((distanceSlider.progress + 1) / 2f)
-        paceTargetValue.text = formatPaceTarget(paceTargetSlider.progress + 180)
+        paceTargetUnit.text = paceUnit()
         distanceStat.text = if (distanceUnit == "miles") "0.00 miles" else "0.00 km"
         paceStat.text = "--:--" + paceUnit()
     }
@@ -676,7 +698,7 @@ class MainActivity : Activity() {
             .putBoolean("announceSplit", announceSplit.isChecked)
             .putBoolean("paceTargetEnabled", paceTargetEnabled.isChecked)
             .putBoolean("detectStopping", detectStopping.isChecked)
-            .putInt("paceTargetSeconds", paceTargetSlider.progress + 180)
+            .putInt("paceTargetSeconds", selectedPaceTargetSeconds())
             .putString("timeInterval", formatInterval(intervalSeconds.toInt()))
             .remove("timeUnit")
             .putString("distanceInterval", kilometres.toString())
@@ -694,7 +716,7 @@ class MainActivity : Activity() {
             .putStringArrayListExtra("announcementOrder", ArrayList(announcementOrder))
             .putExtra("paceTargetEnabled", paceTargetEnabled.isChecked)
             .putExtra("detectStopping", detectStopping.isChecked)
-            .putExtra("paceTargetSeconds", paceTargetSlider.progress + 180)
+            .putExtra("paceTargetSeconds", selectedPaceTargetSeconds())
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
     }
 
@@ -761,8 +783,8 @@ class MainActivity : Activity() {
         updateIntervalControls(running)
         paceTargetEnabled.isEnabled = !running
         detectStopping.isEnabled = !running
-        paceTargetSlider.isEnabled = !running
-        paceTargetSlider.progressBackgroundTintList = android.content.res.ColorStateList.valueOf(if (running) controlSurface else activeTrackColor)
+        paceTargetMinutes.isEnabled = !running
+        paceTargetSeconds.isEnabled = !running
         unitOptions.isEnabled = !running
         for (i in 0 until unitOptions.childCount) unitOptions.getChildAt(i).isEnabled = !running
         val hasStats = prefs.getBoolean("hasStats", false)
