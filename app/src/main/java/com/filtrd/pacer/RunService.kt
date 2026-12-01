@@ -136,6 +136,7 @@ class RunService : Service(), LocationListener {
             ACTION_STOP -> {
                 finishRun()
                 stopForeground(STOP_FOREGROUND_REMOVE)
+                (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(NOTIFICATION_ID)
                 stopSelf()
             }
         }
