@@ -2,11 +2,14 @@ package com.filtrd.pacer
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.location.LocationManager
+import android.provider.Settings
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -54,6 +57,7 @@ class MainActivity : Activity() {
     private lateinit var settingsPanel: ScrollView
     private lateinit var pageButton: ImageButton
     private var showingSettings = false
+    private var waitingForLocationSettings = false
     private var currentTime = "00:00"
     private var currentElapsedTime = "00:00"
     private var currentPausedTime = "00:00"
@@ -89,6 +93,14 @@ class MainActivity : Activity() {
                     }
                 }
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (waitingForLocationSettings && isGpsEnabled()) {
+            waitingForLocationSettings = false
+            startRun()
         }
     }
 
@@ -433,6 +445,18 @@ class MainActivity : Activity() {
             requestPermissions(permissions.toTypedArray(), 1)
             return
         }
+        if (!isGpsEnabled()) {
+            AlertDialog.Builder(this)
+                .setTitle("Location is turned off")
+                .setMessage("Pacer needs GPS enabled to measure distance and pace.")
+                .setPositiveButton("Open settings") { _, _ ->
+                    waitingForLocationSettings = true
+                    startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+            return
+        }
         prefs.edit()
             .putBoolean("hasStats", true)
             .putString("distanceUnit", distanceUnit)
@@ -471,6 +495,9 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Precise location permission is needed to measure pace and distance.", Toast.LENGTH_LONG).show()
         }
     }
+
+    private fun isGpsEnabled() =
+        (getSystemService(LOCATION_SERVICE) as LocationManager).isProviderEnabled(LocationManager.GPS_PROVIDER)
 
     private fun updateIntervalControls(running: Boolean) {
         val timeActive = !running && timeEnabled.isChecked
