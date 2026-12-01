@@ -386,7 +386,6 @@ class MainActivity : Activity() {
 
     private fun renderAnnouncementOrder() {
         announcementOrderContainer.removeAllViews()
-        announcementOrderContainer.setOnDragListener(announcementDragListener())
         announcementOrder.forEach { key ->
             val check = announcementCheck(key)
             (check.parent as? ViewGroup)?.removeView(check)
