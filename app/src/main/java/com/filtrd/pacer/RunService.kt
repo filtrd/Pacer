@@ -55,6 +55,7 @@ class RunService : Service(), LocationListener {
     private var announceDistance = true
     private var announcePace = true
     private var announceSplit = true
+    private var announcementOrder = listOf("time", "split", "distance", "pace")
     private var paceTargetEnabled = false
     private var detectStopping = true
     private var autoPaused = false
@@ -115,6 +116,9 @@ class RunService : Service(), LocationListener {
                 announceDistance = intent.getBooleanExtra("announceDistance", true)
                 announcePace = intent.getBooleanExtra("announcePace", true)
                 announceSplit = intent.getBooleanExtra("announceSplit", true)
+                announcementOrder = intent.getStringArrayListExtra("announcementOrder")
+                    ?.filter { it in listOf("time", "split", "distance", "pace") }
+                    ?.distinct() ?: listOf("time", "split", "distance", "pace")
                 paceTargetEnabled = intent.getBooleanExtra("paceTargetEnabled", false)
                 detectStopping = intent.getBooleanExtra("detectStopping", true)
                 paceTargetSeconds = intent.getIntExtra("paceTargetSeconds", 330).coerceIn(180, 600)
@@ -336,13 +340,17 @@ class RunService : Service(), LocationListener {
         val measuredDistance = distance / distanceUnitMetres()
         val pace = if (measuredDistance > 0.02) elapsed().toDouble() / 60_000.0 / measuredDistance else 0.0
         val parts = mutableListOf<String>()
-        if (announceTime) parts.add("Time: " + (seconds / 60) + " minutes " + (seconds % 60) + " seconds")
-        pendingSplitAnnouncement?.let { parts.add(it) }
-        if (announceDistance) parts.add("Distance: " + "%.2f".format(Locale.US, measuredDistance) + if (distanceMiles) " miles" else " kilometres")
-        if (announcePace) {
-            parts.add(if (pace > 0) "Average pace: " + pace.toInt() + " minutes " +
-                ((pace * 60).toInt() % 60) + if (distanceMiles) " seconds per mile" else " seconds per kilometre" else "Pace not available yet")
-        }
+        val announcements = mapOf(
+            "time" to if (announceTime) "Time: " + (seconds / 60) + " minutes " + (seconds % 60) + " seconds" else null,
+            "split" to pendingSplitAnnouncement,
+            "distance" to if (announceDistance) "Distance: " + "%.2f".format(Locale.US, measuredDistance) + if (distanceMiles) " miles" else " kilometres" else null,
+            "pace" to if (announcePace) {
+                if (pace > 0) "Average pace: " + pace.toInt() + " minutes " +
+                    ((pace * 60).toInt() % 60) + if (distanceMiles) " seconds per mile" else " seconds per kilometre"
+                else "Pace not available yet"
+            } else null
+        )
+        announcementOrder.forEach { key -> announcements[key]?.let { parts.add(it) } }
         if (parts.isNotEmpty()) {
             audioManager.requestAudioFocus(audioFocusRequest)
             tts?.speak(parts.joinToString(". ") + ".",
