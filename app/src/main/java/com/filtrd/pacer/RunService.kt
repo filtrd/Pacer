@@ -278,10 +278,22 @@ class RunService : Service(), LocationListener {
     private fun checkPaceTarget() {
         if (!paceTargetEnabled || distance <= 20.0) return
         val paceSeconds = elapsed().toDouble() / 1000.0 / (distance / distanceUnitMetres())
-        val status = when {
-            paceSeconds < paceTargetSeconds -> -1
-            paceSeconds > paceTargetSeconds -> 1
-            else -> 0
+        val status = when (lastPaceStatus) {
+            -1 -> when {
+                paceSeconds >= paceTargetSeconds + 5 -> 1
+                paceSeconds >= paceTargetSeconds - 5 -> 0
+                else -> -1
+            }
+            1 -> when {
+                paceSeconds <= paceTargetSeconds - 5 -> -1
+                paceSeconds <= paceTargetSeconds + 5 -> 0
+                else -> 1
+            }
+            else -> when {
+                paceSeconds < paceTargetSeconds - 10 -> -1
+                paceSeconds > paceTargetSeconds + 10 -> 1
+                else -> 0
+            }
         }
         if (status != 0 && status != lastPaceStatus) {
             val difference = kotlin.math.abs(paceSeconds - paceTargetSeconds).toInt()
