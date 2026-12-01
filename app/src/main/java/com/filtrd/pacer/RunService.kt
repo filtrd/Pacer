@@ -413,10 +413,16 @@ class RunService : Service(), LocationListener {
         val stopIntent = Intent(this, RunService::class.java).setAction(ACTION_STOP)
         val stopPending = PendingIntent.getService(this, 0, stopIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val openIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val openPending = PendingIntent.getActivity(this, 1, openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setContentTitle("Pacer")
             .setContentText(text)
+            .setContentIntent(openPending)
             .setOngoing(true)
             .addAction(Notification.Action.Builder(null, "Stop", stopPending).build())
             .build()
