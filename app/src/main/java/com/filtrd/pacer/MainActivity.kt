@@ -226,6 +226,7 @@ class MainActivity : Activity() {
         section(settingsContent, "Appearance")
         val themeOptions = RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
+            setPadding(0, dp(8), 0, dp(8))
             val light = RadioButton(this@MainActivity).apply {
                 text = "Light theme"
                 setTextColor(primaryText)
