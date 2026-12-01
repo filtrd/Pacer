@@ -248,14 +248,14 @@ class MainActivity : Activity() {
                 (parts.getOrNull(1)?.toLongOrNull() ?: 0L)
         }
         val initialSeconds = ((savedSeconds.coerceIn(30, 900) + 15) / 30 * 30).toInt()
-        timeValue = label(formatInterval(initialSeconds), 16f, Color.rgb(65, 73, 76))
+        timeValue = label(formatTimeInterval(initialSeconds), 16f, Color.rgb(65, 73, 76))
         timeSlider = SeekBar(this).apply {
             progressDrawable = sliderTrack()
             max = 29
             progress = initialSeconds / 30 - 1
         }
         timeSlider.setOnSeekBarChangeListener(sliderListener { step ->
-            timeValue.text = formatInterval(step * 30)
+            timeValue.text = formatTimeInterval(step * 30)
         })
         settingsContent.addView(sliderRow(timeEnabled, timeSlider, timeValue))
         timeEnabled.setOnCheckedChangeListener { _, checked ->
@@ -383,7 +383,9 @@ class MainActivity : Activity() {
     private fun paceUnit() = if (distanceUnit == "miles") " /mile" else " /km"
 
     private fun formatDistanceInterval(value: Float) =
-        "%.1f".format(java.util.Locale.US, value)
+        "%.1f %s".format(java.util.Locale.US, value, if (distanceUnit == "miles") "miles" else "km")
+
+    private fun formatTimeInterval(seconds: Int) = "${formatInterval(seconds)} min"
 
     private fun updateUnitLabels() {
         distanceValue.text = formatDistanceInterval((distanceSlider.progress + 1) / 2f)
