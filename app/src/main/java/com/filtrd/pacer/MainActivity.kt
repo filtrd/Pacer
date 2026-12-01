@@ -170,6 +170,7 @@ class MainActivity : Activity() {
             setPadding(0, dp(2), 0, dp(28))
         })
         section(settingsContent, "Distance Units")
+        (settingsContent.getChildAt(settingsContent.childCount - 1).layoutParams as LinearLayout.LayoutParams).topMargin = 0
         distanceUnit = prefs.getString("distanceUnit", "km") ?: "km"
         distanceStat.text = if (distanceUnit == "miles") "0.00 miles" else "0.00 km"
         paceStat.text = "--:--" + paceUnit()
