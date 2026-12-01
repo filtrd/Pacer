@@ -54,6 +54,7 @@ class RunService : Service(), LocationListener {
     private var announceTime = true
     private var announceDistance = true
     private var announcePace = true
+    private var announceSplit = true
     private var paceTargetEnabled = false
     private var detectStopping = true
     private var autoPaused = false
@@ -62,6 +63,8 @@ class RunService : Service(), LocationListener {
     private var lastPaceStatus = 0
     private var nextTime = 0L
     private var nextDistance = 0.0
+    private var nextSplitDistance = 0.0
+    private var lastSplitElapsed = 0L
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -110,6 +113,7 @@ class RunService : Service(), LocationListener {
                 announceTime = intent.getBooleanExtra("announceTime", true)
                 announceDistance = intent.getBooleanExtra("announceDistance", true)
                 announcePace = intent.getBooleanExtra("announcePace", true)
+                announceSplit = intent.getBooleanExtra("announceSplit", true)
                 paceTargetEnabled = intent.getBooleanExtra("paceTargetEnabled", false)
                 detectStopping = intent.getBooleanExtra("detectStopping", true)
                 paceTargetSeconds = intent.getIntExtra("paceTargetSeconds", 330).coerceIn(180, 600)
@@ -134,6 +138,8 @@ class RunService : Service(), LocationListener {
         runStartedAt = startTime
         nextTime = timeInterval
         nextDistance = distanceInterval
+        nextSplitDistance = distanceUnitMetres()
+        lastSplitElapsed = 0L
         lastPaceStatus = 0
         lastLocation = null
         stationarySince = 0L
@@ -230,6 +236,7 @@ class RunService : Service(), LocationListener {
         }
         lastLocation = location
         checkAnnouncements()
+        checkSplit()
         updateDisplay()
     }
 
@@ -273,6 +280,21 @@ class RunService : Service(), LocationListener {
         }
         if (announce) speakUpdate()
         checkPaceTarget()
+    }
+
+    private fun checkSplit() {
+        if (!announceSplit || distance < nextSplitDistance) return
+        val unit = if (distanceMiles) "mile" else "kilometre"
+        while (distance >= nextSplitDistance) {
+            val splitSeconds = ((elapsed() - lastSplitElapsed) / 1000).coerceAtLeast(0)
+            val message = "Last $unit: ${splitSeconds / 60} minutes ${splitSeconds % 60} seconds."
+            if (ttsReady) {
+                audioManager.requestAudioFocus(audioFocusRequest)
+                tts?.speak(message, TextToSpeech.QUEUE_ADD, null, "pacer_split")
+            }
+            lastSplitElapsed = elapsed()
+            nextSplitDistance += distanceUnitMetres()
+        }
     }
 
     private fun checkPaceTarget() {
