@@ -401,69 +401,44 @@ class MainActivity : Activity() {
                 addView(handle, LinearLayout.LayoutParams(dp(48), dp(48)))
                 tag = key
             }
+            var dragStartY = 0f
+            var dragging = false
             handle.setOnLongClickListener {
-                val data = ClipData.newPlainText("announcement", key)
-                val shadow = View.DragShadowBuilder(row)
-                if (Build.VERSION.SDK_INT >= 24) handle.startDragAndDrop(data, shadow, key, 0)
-                else @Suppress("DEPRECATION") handle.startDrag(data, shadow, key, 0)
+                dragStartY = handle.y
+                dragging = true
+                row.alpha = 0.65f
+                row.background = rounded(Color.rgb(248, 237, 232), 10)
                 true
             }
-            row.setOnDragListener(announcementDragListener(key))
-            check.setOnDragListener(announcementDragListener(key))
-            handle.setOnDragListener(announcementDragListener(key))
+            handle.setOnTouchListener { _, event ->
+                when (event.action) {
+                    MotionEvent.ACTION_MOVE -> if (dragging) {
+                        row.translationY = event.rawY - dragStartY - handle.height / 2f
+                        true
+                    } else false
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (dragging) {
+                        val centerY = row.top + row.height / 2f + row.translationY
+                        var target = announcementOrderContainer.childCount
+                        for (i in 0 until announcementOrderContainer.childCount) {
+                            val other = announcementOrderContainer.getChildAt(i)
+                            if (other !== row && centerY < other.top + other.height / 2f) {
+                                target = i
+                                break
+                            }
+                        }
+                        row.translationY = 0f
+                        row.alpha = 1f
+                        row.background = null
+                        dragging = false
+                        moveAnnouncementTo(key, target)
+                        true
+                    } else false
+                    else -> false
+                }
+            }
             announcementOrderContainer.addView(row)
         }
     }
-
-    private fun announcementDragListener(targetKey: String? = null) =
-        View.OnDragListener { view, event ->
-            when (event.action) {
-                DragEvent.ACTION_DRAG_STARTED -> {
-                    val draggedKey = event.localState as? String
-                    for (i in 0 until announcementOrderContainer.childCount) {
-                        val row = announcementOrderContainer.getChildAt(i)
-                        if (row.tag == draggedKey) {
-                            row.alpha = 0.35f
-                            row.background = rounded(Color.rgb(248, 237, 232), 10)
-                        }
-                    }
-                    true
-                }
-                DragEvent.ACTION_DRAG_LOCATION, DragEvent.ACTION_DRAG_ENTERED,
-                DragEvent.ACTION_DRAG_EXITED -> true
-                DragEvent.ACTION_DROP -> {
-                    val draggedKey = event.localState as? String
-                    if (draggedKey != null && draggedKey in announcementOrder) {
-                        val target = if (targetKey == null) {
-                            var position = announcementOrderContainer.childCount
-                            for (i in 0 until announcementOrderContainer.childCount) {
-                                val row = announcementOrderContainer.getChildAt(i)
-                                if (event.y < row.top + row.height / 2f) {
-                                    position = i
-                                    break
-                                }
-                            }
-                            position
-                        } else {
-                            announcementOrder.indexOf(targetKey) +
-                                if (event.y > view.height / 2f) 1 else 0
-                        }
-                        moveAnnouncementTo(draggedKey, target)
-                    }
-                    true
-                }
-                DragEvent.ACTION_DRAG_ENDED -> {
-                    for (i in 0 until announcementOrderContainer.childCount) {
-                        announcementOrderContainer.getChildAt(i).apply {
-                            alpha = 1f
-                            background = null
-                        }
-                    }
-                    true
-                }
-                else -> true
-            }
-        }
 
     private fun moveAnnouncementTo(key: String, target: Int) {
         val index = announcementOrder.indexOf(key)
