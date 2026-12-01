@@ -11,6 +11,9 @@ import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.provider.Settings
 import android.graphics.Color
+import android.graphics.drawable.ClipDrawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
@@ -247,6 +250,7 @@ class MainActivity : Activity() {
         val initialSeconds = ((savedSeconds.coerceIn(30, 900) + 15) / 30 * 30).toInt()
         timeValue = label(formatInterval(initialSeconds), 16f, Color.rgb(65, 73, 76))
         timeSlider = SeekBar(this).apply {
+            progressDrawable = sliderTrack()
             max = 29
             progress = initialSeconds / 30 - 1
         }
@@ -270,6 +274,7 @@ class MainActivity : Activity() {
         val initialDistance = (kotlin.math.round(savedDistance * 2) / 2).coerceIn(0.5f, 10f)
         distanceValue = label(formatDistanceInterval(initialDistance), 16f, Color.rgb(65, 73, 76))
         distanceSlider = SeekBar(this).apply {
+            progressDrawable = sliderTrack()
             max = 19
             progress = (initialDistance * 2).toInt() - 1
         }
@@ -287,6 +292,7 @@ class MainActivity : Activity() {
         val initialTarget = (prefs.getInt("paceTargetSeconds", 330)).coerceIn(180, 600)
         paceTargetValue = label(formatInterval(initialTarget), 16f, Color.rgb(65, 73, 76))
         paceTargetSlider = SeekBar(this).apply {
+            progressDrawable = sliderTrack()
             max = 420
             progress = initialTarget - 180
         }
@@ -401,6 +407,26 @@ class MainActivity : Activity() {
             arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
             intArrayOf(accentColor, Color.rgb(239, 241, 242))
         )
+    }
+
+    private fun sliderTrack(): LayerDrawable {
+        val background = GradientDrawable().apply {
+            setColor(Color.rgb(239, 241, 242))
+            cornerRadius = dp(5).toFloat()
+        }
+        val progress = GradientDrawable().apply {
+            setColor(accentColor)
+            cornerRadius = dp(5).toFloat()
+        }
+        val clippedProgress = ClipDrawable(progress, Gravity.START, ClipDrawable.HORIZONTAL)
+        return LayerDrawable(arrayOf(background, clippedProgress)).apply {
+            setId(0, android.R.id.background)
+            setId(1, android.R.id.progress)
+            setLayerHeight(0, dp(10))
+            setLayerHeight(1, dp(10))
+            setLayerGravity(0, Gravity.CENTER_VERTICAL)
+            setLayerGravity(1, Gravity.CENTER_VERTICAL)
+        }
     }
 
     private fun sliderRow(check: CheckBox, slider: SeekBar, value: TextView) =
