@@ -398,6 +398,7 @@ class MainActivity : Activity() {
         announcementOrderContainer.removeAllViews()
         announcementOrder.forEachIndexed { index, key ->
             val check = announcementCheck(key)
+            (check.parent as? ViewGroup)?.removeView(check)
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
