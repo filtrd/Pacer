@@ -403,6 +403,7 @@ class MainActivity : Activity() {
             var dragStartY = 0f
             var dragging = false
             handle.setOnLongClickListener {
+                handle.parent?.requestDisallowInterceptTouchEvent(true)
                 dragging = true
                 row.alpha = 0.65f
                 row.background = rounded(Color.rgb(248, 237, 232), 10)
@@ -412,6 +413,7 @@ class MainActivity : Activity() {
                 when (event.action) {
                     MotionEvent.ACTION_DOWN -> {
                         dragStartY = event.rawY
+                        handle.parent?.requestDisallowInterceptTouchEvent(true)
                         false
                     }
                     MotionEvent.ACTION_MOVE -> if (dragging) {
@@ -432,9 +434,13 @@ class MainActivity : Activity() {
                         row.alpha = 1f
                         row.background = null
                         dragging = false
+                        handle.parent?.requestDisallowInterceptTouchEvent(false)
                         moveAnnouncementTo(key, target)
                         true
-                    } else false
+                    } else {
+                        handle.parent?.requestDisallowInterceptTouchEvent(false)
+                        false
+                    }
                     else -> false
                 }
             }
