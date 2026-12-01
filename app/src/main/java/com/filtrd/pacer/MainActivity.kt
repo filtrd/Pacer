@@ -226,7 +226,6 @@ class MainActivity : Activity() {
         section(settingsContent, "Appearance")
         val themeOptions = RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
-            setPadding(0, dp(8), 0, dp(8))
             val light = RadioButton(this@MainActivity).apply {
                 text = "Light theme"
                 setTextColor(primaryText)
@@ -251,8 +250,8 @@ class MainActivity : Activity() {
             }
         }
         settingsContent.addView(themeOptions)
+        addSectionSpacing(themeOptions)
         section(settingsContent, "Distance Units")
-        (settingsContent.getChildAt(settingsContent.childCount - 1).layoutParams as LinearLayout.LayoutParams).topMargin = 0
         distanceUnit = prefs.getString("distanceUnit", "km") ?: "km"
         distanceStat.text = if (distanceUnit == "miles") "0.00 miles" else "0.00 km"
         paceStat.text = "--:--" + paceUnit()
@@ -272,6 +271,7 @@ class MainActivity : Activity() {
             }
         }
         settingsContent.addView(unitOptions)
+        addSectionSpacing(unitOptions)
         section(settingsContent, "Pace Warnings")
         paceTargetEnabled = option("Pace warning", "paceTargetEnabled")
         val initialTarget = (prefs.getInt("paceTargetSeconds", 330)).coerceIn(180, 600)
@@ -285,7 +285,7 @@ class MainActivity : Activity() {
         paceTargetSlider.setOnSeekBarChangeListener(sliderListener { step ->
             paceTargetValue.text = formatPaceTarget(step + 180)
         })
-        settingsContent.addView(sliderRow(paceTargetEnabled, paceTargetSlider, paceTargetValue))
+        settingsContent.addView(sliderRow(paceTargetEnabled, paceTargetSlider, paceTargetValue).also(::addSectionSpacing))
         section(settingsContent, "Run Detection")
         detectStopping = CheckBox(this).apply {
             text = "Automatically pause when stopped"
@@ -294,6 +294,7 @@ class MainActivity : Activity() {
             isChecked = prefs.getBoolean("detectStopping", true)
         }
         settingsContent.addView(detectStopping)
+        addSectionSpacing(detectStopping)
         section(settingsContent, "Voice Announcements")
         announceTime = option("Time", "announceTime")
         announceDistance = option("Distance", "announceDistance")
@@ -311,6 +312,7 @@ class MainActivity : Activity() {
         }
         renderAnnouncementOrder()
         settingsContent.addView(announcementOrderContainer)
+        addSectionSpacing(announcementOrderContainer)
         section(settingsContent, "Announcements Intervals")
 
         timeEnabled = CheckBox(this).apply {
@@ -338,7 +340,7 @@ class MainActivity : Activity() {
         timeSlider.setOnSeekBarChangeListener(sliderListener { step ->
             timeValue.text = formatTimeInterval(step * 30)
         })
-        settingsContent.addView(sliderRow(timeEnabled, timeSlider, timeValue))
+        settingsContent.addView(sliderRow(timeEnabled, timeSlider, timeValue).also(::addSectionSpacing))
         timeEnabled.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean("timeEnabled", checked).apply()
             updateIntervalControls(prefs.getBoolean("running", false))
@@ -363,7 +365,7 @@ class MainActivity : Activity() {
         distanceSlider.setOnSeekBarChangeListener(sliderListener { value ->
             distanceValue.text = formatDistanceInterval(value / 2f)
         })
-        settingsContent.addView(sliderRow(distanceEnabled, distanceSlider, distanceValue))
+        settingsContent.addView(sliderRow(distanceEnabled, distanceSlider, distanceValue).also(::addSectionSpacing))
         distanceEnabled.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean("distanceEnabled", checked).apply()
             updateIntervalControls(prefs.getBoolean("running", false))
@@ -422,6 +424,13 @@ class MainActivity : Activity() {
                 paceStat.text = "--:-- /" + distanceUnit
                 updateButtons(false, false)
             }
+        }
+    }
+
+    private fun addSectionSpacing(view: View) {
+        view.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(8)
+            bottomMargin = dp(8)
         }
     }
 
