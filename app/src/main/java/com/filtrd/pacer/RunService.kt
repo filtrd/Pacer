@@ -29,6 +29,7 @@ class RunService : Service(), LocationListener {
         const val ACTION_PAUSE = "com.filtrd.pacer.PAUSE"
         const val ACTION_RESUME = "com.filtrd.pacer.RESUME"
         const val ACTION_STOP = "com.filtrd.pacer.STOP"
+        const val ACTION_ORDER = "com.filtrd.pacer.ORDER"
         const val ACTION_UPDATE = "com.filtrd.pacer.UPDATE"
         const val ACTION_STATE = "com.filtrd.pacer.STATE"
         private const val CHANNEL_ID = "pacer_run"
@@ -124,6 +125,11 @@ class RunService : Service(), LocationListener {
                 paceTargetSeconds = intent.getIntExtra("paceTargetSeconds", 330).coerceIn(180, 600)
                 startForeground(NOTIFICATION_ID, notification("Waiting for GPS"))
                 beginRun()
+            }
+            ACTION_ORDER -> {
+                announcementOrder = intent.getStringArrayListExtra("announcementOrder")
+                    ?.filter { it in listOf("time", "split", "distance", "pace") }
+                    ?.distinct() ?: announcementOrder
             }
             ACTION_PAUSE -> pauseRun()
             ACTION_RESUME -> resumeRun()
