@@ -401,11 +401,18 @@ class MainActivity : Activity() {
         announcementOrderContainer.removeAllViews()
         announcementOrderContainer.setOnDragListener { _, event ->
             when (event.action) {
-                DragEvent.ACTION_DRAG_STARTED -> true
+                DragEvent.ACTION_DRAG_STARTED -> {
+                    val key = event.clipDescription?.label?.toString()
+                    for (i in 0 until announcementOrderContainer.childCount) {
+                        val row = announcementOrderContainer.getChildAt(i)
+                        if (row.tag == key) row.alpha = 0.45f
+                    }
+                    true
+                }
                 DragEvent.ACTION_DRAG_LOCATION -> true
                 DragEvent.ACTION_DROP -> {
                     val key = event.clipData.getItemAt(0).text?.toString()
-                    if (key in announcementOrder) {
+                    if (key != null && key in announcementOrder) {
                         var target = announcementOrderContainer.childCount
                         for (i in 0 until announcementOrderContainer.childCount) {
                             val row = announcementOrderContainer.getChildAt(i)
@@ -414,7 +421,7 @@ class MainActivity : Activity() {
                                 break
                             }
                         }
-                        moveAnnouncementTo(key!!, target)
+                        moveAnnouncementTo(key, target)
                     }
                     true
                 }
@@ -442,7 +449,6 @@ class MainActivity : Activity() {
                         val shadow = View.DragShadowBuilder(this)
                         if (Build.VERSION.SDK_INT >= 24) startDragAndDrop(data, shadow, key, 0)
                         else @Suppress("DEPRECATION") startDrag(data, shadow, key, 0)
-                        row.alpha = 0.45f
                         true
                     }
                 }, LinearLayout.LayoutParams(dp(48), dp(48)))
