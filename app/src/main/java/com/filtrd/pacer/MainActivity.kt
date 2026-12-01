@@ -76,6 +76,7 @@ class MainActivity : Activity() {
     private lateinit var receiver: BroadcastReceiver
     private lateinit var runContent: LinearLayout
     private lateinit var settingsPanel: ScrollView
+    private lateinit var settingsNotice: TextView
     private lateinit var pageButton: ImageButton
     private var showingSettings = false
     private var waitingForLocationSettings = false
@@ -217,6 +218,11 @@ class MainActivity : Activity() {
             letterSpacing = 0.18f
             setPadding(0, dp(2), 0, dp(28))
         })
+        settingsNotice = label("Settings cannot be changed while a run is in progress.", 13f, accentColor).apply {
+            visibility = View.GONE
+            setPadding(0, 0, 0, dp(16))
+        }
+        settingsContent.addView(settingsNotice)
         section(settingsContent, "Appearance")
         val themeOptions = RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
@@ -728,6 +734,7 @@ class MainActivity : Activity() {
     }
 
     private fun updateButtons(running: Boolean, paused: Boolean) {
+        settingsNotice.visibility = if (running) View.VISIBLE else View.GONE
         startButton.text = when {
             running && !paused -> "Pause"
             running && paused -> "Resume"
