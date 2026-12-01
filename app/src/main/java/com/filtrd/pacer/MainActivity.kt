@@ -71,6 +71,7 @@ class MainActivity : Activity() {
         window.navigationBarColor = Color.WHITE
         if (Build.VERSION.SDK_INT >= 23) window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         buildScreen()
+        checkLocationOnLaunch()
         receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 when (intent.action) {
@@ -493,6 +494,34 @@ class MainActivity : Activity() {
             startRun()
         } else if (requestCode == 1) {
             Toast.makeText(this, "Precise location permission is needed to measure pace and distance.", Toast.LENGTH_LONG).show()
+        } else if (requestCode == 2 && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+            promptForGpsIfDisabled()
+        }
+    }
+
+    private fun checkLocationOnLaunch() {
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            val permissions = mutableListOf(
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            )
+            if (Build.VERSION.SDK_INT >= 33) permissions.add(Manifest.permission.POST_NOTIFICATIONS)
+            requestPermissions(permissions.toTypedArray(), 2)
+        } else {
+            promptForGpsIfDisabled()
+        }
+    }
+
+    private fun promptForGpsIfDisabled() {
+        if (!isGpsEnabled()) {
+            AlertDialog.Builder(this)
+                .setTitle("Location is turned off")
+                .setMessage("Pacer needs GPS enabled to measure distance and pace.")
+                .setPositiveButton("Open settings") { _, _ ->
+                    startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
         }
     }
 
