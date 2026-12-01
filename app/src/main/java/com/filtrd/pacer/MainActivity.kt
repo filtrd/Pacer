@@ -36,6 +36,17 @@ import android.widget.Toast
 class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("pacer", MODE_PRIVATE) }
     private val accentColor = Color.rgb(163, 101, 80)
+    private val darkTheme get() = prefs.getBoolean("darkTheme", false)
+    private val pageBackground get() = if (darkTheme) Color.rgb(23, 26, 28) else Color.WHITE
+    private val primaryText get() = if (darkTheme) Color.rgb(239, 235, 231) else Color.rgb(45, 50, 52)
+    private val secondaryText get() = if (darkTheme) Color.rgb(164, 177, 182) else Color.rgb(90, 105, 108)
+    private val valueText get() = if (darkTheme) Color.rgb(211, 219, 221) else Color.rgb(65, 73, 76)
+    private val mutedText get() = if (darkTheme) Color.rgb(137, 149, 154) else Color.GRAY
+    private val statsSurface get() = if (darkTheme) Color.rgb(37, 42, 45) else Color.rgb(245, 246, 247)
+    private val controlSurface get() = if (darkTheme) Color.rgb(47, 53, 56) else Color.rgb(239, 241, 242)
+    private val activeTrackColor get() = if (darkTheme) Color.rgb(83, 94, 99) else Color.rgb(210, 215, 217)
+    private val dragHighlight get() = if (darkTheme) Color.rgb(73, 52, 45) else Color.rgb(248, 237, 232)
+    private val sliderThumbColor get() = if (darkTheme) Color.rgb(143, 169, 184) else Color.rgb(83, 107, 120)
     private lateinit var timeEnabled: CheckBox
     private lateinit var distanceEnabled: CheckBox
     private lateinit var announceTime: CheckBox
@@ -76,10 +87,12 @@ class MainActivity : Activity() {
     @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.WHITE
-        window.navigationBarColor = Color.WHITE
-        if (Build.VERSION.SDK_INT >= 23) window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        window.statusBarColor = pageBackground
+        window.navigationBarColor = pageBackground
+        if (Build.VERSION.SDK_INT >= 23) window.decorView.systemUiVisibility =
+            if (darkTheme) 0 else (View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR)
         buildScreen()
+        if (savedInstanceState?.getBoolean("showingSettings") == true) showSettings(true)
         checkLocationOnLaunch()
         receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
@@ -104,6 +117,11 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("showingSettings", showingSettings)
+        super.onSaveInstanceState(outState)
     }
 
     override fun onResume() {
@@ -137,16 +155,16 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(44), dp(24), dp(24))
-            setBackgroundColor(Color.WHITE)
+            setBackgroundColor(pageBackground)
         }
         setContentView(root)
         root.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            addView(label("Pacer", 30f, Color.rgb(35, 40, 42)), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(label("Pacer", 30f, primaryText), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             pageButton = ImageButton(this@MainActivity).apply {
                 setImageResource(R.drawable.ic_settings)
-                imageTintList = android.content.res.ColorStateList.valueOf(Color.rgb(45, 50, 52))
+                imageTintList = android.content.res.ColorStateList.valueOf(primaryText)
                 background = null
                 contentDescription = "Settings"
                 setPadding(dp(12), dp(12), dp(12), dp(12))
@@ -166,7 +184,7 @@ class MainActivity : Activity() {
         settingsPanel.addView(settingsContent)
         root.addView(runContent)
         root.addView(settingsPanel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        runContent.addView(label("RUN", 12f, Color.rgb(90, 105, 108)).apply {
+        runContent.addView(label("RUN", 12f, secondaryText).apply {
             letterSpacing = 0.18f
             setPadding(0, dp(2), 0, dp(28))
         })
@@ -174,7 +192,7 @@ class MainActivity : Activity() {
         val stats = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(18), dp(16), dp(18))
-            background = rounded(Color.rgb(245, 246, 247), 16)
+            background = rounded(statsSurface, 16)
             paceStat = stat(this, "--:-- /km", "AVG PACE")
             addView(space(16))
             timeStat = stat(this, "00:00", "RUN TIME")
@@ -187,17 +205,29 @@ class MainActivity : Activity() {
         }
         runContent.addView(stats)
         runContent.addView(space(12))
-        settingsContent.addView(label("SETTINGS", 12f, Color.rgb(90, 105, 108)).apply {
+        settingsContent.addView(label("SETTINGS", 12f, secondaryText).apply {
             letterSpacing = 0.18f
             setPadding(0, dp(2), 0, dp(28))
         })
+        section(settingsContent, "Appearance")
+        val darkThemeOption = CheckBox(this).apply {
+            text = "Dark theme"
+            setTextColor(primaryText)
+            styleChoice(this)
+            isChecked = darkTheme
+        }
+        settingsContent.addView(darkThemeOption)
+        darkThemeOption.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean("darkTheme", checked).apply()
+            recreate()
+        }
         section(settingsContent, "Pace Warnings")
         paceTargetEnabled = option("Pace warning", "paceTargetEnabled")
         val initialTarget = (prefs.getInt("paceTargetSeconds", 330)).coerceIn(180, 600)
-        paceTargetValue = label(formatInterval(initialTarget), 16f, Color.rgb(65, 73, 76))
+        paceTargetValue = label(formatInterval(initialTarget), 16f, valueText)
         paceTargetSlider = SeekBar(this).apply {
             progressDrawable = sliderTrack()
-            thumbTintList = android.content.res.ColorStateList.valueOf(Color.rgb(83, 107, 120))
+            thumbTintList = android.content.res.ColorStateList.valueOf(sliderThumbColor)
             max = 420
             progress = initialTarget - 180
         }
@@ -212,8 +242,8 @@ class MainActivity : Activity() {
         paceStat.text = "--:--" + paceUnit()
         unitOptions = RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
-            val km = RadioButton(this@MainActivity).apply { text = "Kilometres"; setTextColor(Color.rgb(45, 50, 52)); id = View.generateViewId(); styleChoice(this) }
-            val miles = RadioButton(this@MainActivity).apply { text = "Miles"; setTextColor(Color.rgb(45, 50, 52)); id = View.generateViewId(); styleChoice(this) }
+            val km = RadioButton(this@MainActivity).apply { text = "Kilometres"; setTextColor(primaryText); id = View.generateViewId(); styleChoice(this) }
+            val miles = RadioButton(this@MainActivity).apply { text = "Miles"; setTextColor(primaryText); id = View.generateViewId(); styleChoice(this) }
             addView(km, RadioGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 marginEnd = dp(24)
             })
@@ -229,7 +259,7 @@ class MainActivity : Activity() {
         section(settingsContent, "Run Detection")
         detectStopping = CheckBox(this).apply {
             text = "Automatically pause when stopped"
-            setTextColor(Color.rgb(45, 50, 52))
+            setTextColor(primaryText)
             styleChoice(this)
             isChecked = prefs.getBoolean("detectStopping", true)
         }
@@ -255,7 +285,7 @@ class MainActivity : Activity() {
 
         timeEnabled = CheckBox(this).apply {
             text = "Time interval"
-            setTextColor(Color.rgb(45, 50, 52))
+            setTextColor(primaryText)
             styleChoice(this)
             isChecked = prefs.getBoolean("timeEnabled", true)
         }
@@ -268,10 +298,10 @@ class MainActivity : Activity() {
                 (parts.getOrNull(1)?.toLongOrNull() ?: 0L)
         }
         val initialSeconds = ((savedSeconds.coerceIn(30, 900) + 15) / 30 * 30).toInt()
-        timeValue = label(formatTimeInterval(initialSeconds), 16f, Color.rgb(65, 73, 76))
+        timeValue = label(formatTimeInterval(initialSeconds), 16f, valueText)
         timeSlider = SeekBar(this).apply {
             progressDrawable = sliderTrack()
-            thumbTintList = android.content.res.ColorStateList.valueOf(Color.rgb(83, 107, 120))
+            thumbTintList = android.content.res.ColorStateList.valueOf(sliderThumbColor)
             max = 29
             progress = initialSeconds / 30 - 1
         }
@@ -286,17 +316,17 @@ class MainActivity : Activity() {
 
         distanceEnabled = CheckBox(this).apply {
             text = "Distance interval"
-            setTextColor(Color.rgb(45, 50, 52))
+            setTextColor(primaryText)
             styleChoice(this)
             isChecked = prefs.getBoolean("distanceEnabled", true)
         }
         val savedDistance = (prefs.getString("distanceInterval", "1") ?: "1")
             .toFloatOrNull()?.coerceIn(0.5f, 10f) ?: 1f
         val initialDistance = (kotlin.math.round(savedDistance * 2) / 2).coerceIn(0.5f, 10f)
-        distanceValue = label(formatDistanceInterval(initialDistance), 16f, Color.rgb(65, 73, 76))
+        distanceValue = label(formatDistanceInterval(initialDistance), 16f, valueText)
         distanceSlider = SeekBar(this).apply {
             progressDrawable = sliderTrack()
-            thumbTintList = android.content.res.ColorStateList.valueOf(Color.rgb(83, 107, 120))
+            thumbTintList = android.content.res.ColorStateList.valueOf(sliderThumbColor)
             max = 19
             progress = (initialDistance * 2).toInt() - 1
         }
@@ -349,10 +379,10 @@ class MainActivity : Activity() {
     }
 
     private fun section(root: LinearLayout, title: String) {
-        root.addView(label(title.uppercase(java.util.Locale.ROOT), 12f, Color.rgb(65, 73, 76)).apply {
+        root.addView(label(title.uppercase(java.util.Locale.ROOT), 12f, valueText).apply {
             letterSpacing = 0.08f
             setPadding(dp(14), dp(12), dp(14), dp(12))
-            background = rounded(Color.rgb(239, 241, 242), 12)
+            background = rounded(controlSurface, 12)
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(10)
                 bottomMargin = dp(10)
@@ -393,7 +423,7 @@ class MainActivity : Activity() {
         announcementOrder.forEach { key ->
             val check = announcementCheck(key)
             (check.parent as? ViewGroup)?.removeView(check)
-            val handle = label("⠿", 24f, Color.rgb(90, 105, 108)).apply {
+            val handle = label("⠿", 24f, secondaryText).apply {
                 gravity = Gravity.CENTER
                 contentDescription = "Drag to reorder"
             }
@@ -410,7 +440,7 @@ class MainActivity : Activity() {
                 handle.parent?.requestDisallowInterceptTouchEvent(true)
                 dragging = true
                 row.alpha = 0.65f
-                row.background = rounded(Color.rgb(248, 237, 232), 10)
+                row.background = rounded(dragHighlight, 10)
                 true
             }
             handle.setOnTouchListener { _, event ->
@@ -487,7 +517,7 @@ class MainActivity : Activity() {
 
     private fun option(text: String, key: String) = CheckBox(this).apply {
         this.text = text
-        setTextColor(Color.rgb(45, 50, 52))
+        setTextColor(primaryText)
         styleChoice(this)
         isChecked = prefs.getBoolean(key, true)
     }
@@ -495,13 +525,13 @@ class MainActivity : Activity() {
     private fun styleChoice(view: android.widget.CompoundButton) {
         view.buttonTintList = android.content.res.ColorStateList(
             arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-            intArrayOf(accentColor, Color.rgb(239, 241, 242))
+            intArrayOf(accentColor, controlSurface)
         )
     }
 
     private fun sliderTrack(): LayerDrawable {
         val background = GradientDrawable().apply {
-            setColor(Color.rgb(239, 241, 242))
+            setColor(controlSurface)
             cornerRadius = dp(5).toFloat()
         }
         val progress = GradientDrawable().apply {
@@ -648,10 +678,10 @@ class MainActivity : Activity() {
         val timeActive = !running && timeEnabled.isChecked
         val distanceActive = !running && distanceEnabled.isChecked
         timeSlider.isEnabled = timeActive
-        timeSlider.progressBackgroundTintList = android.content.res.ColorStateList.valueOf(if (timeActive) Color.rgb(210, 215, 217) else Color.rgb(239, 241, 242))
+        timeSlider.progressBackgroundTintList = android.content.res.ColorStateList.valueOf(if (timeActive) activeTrackColor else controlSurface)
         timeValue.isEnabled = timeActive
         distanceSlider.isEnabled = distanceActive
-        distanceSlider.progressBackgroundTintList = android.content.res.ColorStateList.valueOf(if (distanceActive) Color.rgb(210, 215, 217) else Color.rgb(239, 241, 242))
+        distanceSlider.progressBackgroundTintList = android.content.res.ColorStateList.valueOf(if (distanceActive) activeTrackColor else controlSurface)
         distanceValue.isEnabled = distanceActive
     }
 
@@ -667,7 +697,7 @@ class MainActivity : Activity() {
         paceTargetEnabled.isEnabled = !running
         detectStopping.isEnabled = !running
         paceTargetSlider.isEnabled = !running
-        paceTargetSlider.progressBackgroundTintList = android.content.res.ColorStateList.valueOf(if (running) Color.rgb(239, 241, 242) else Color.rgb(210, 215, 217))
+        paceTargetSlider.progressBackgroundTintList = android.content.res.ColorStateList.valueOf(if (running) controlSurface else activeTrackColor)
         unitOptions.isEnabled = !running
         for (i in 0 until unitOptions.childCount) unitOptions.getChildAt(i).isEnabled = !running
         val hasStats = prefs.getBoolean("hasStats", false)
@@ -681,10 +711,10 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(0, 0, dp(8), 0)
         }
-        val number = label(value, if (small) 16f else 40f, if (small) Color.GRAY else Color.rgb(35, 40, 42)).apply { gravity = Gravity.CENTER }
+        val number = label(value, if (small) 16f else 40f, if (small) mutedText else primaryText).apply { gravity = Gravity.CENTER }
         column.gravity = Gravity.CENTER
         column.addView(number)
-        column.addView(label(caption, if (small) 9f else 10f, Color.GRAY).apply { gravity = Gravity.CENTER })
+        column.addView(label(caption, if (small) 9f else 10f, mutedText).apply { gravity = Gravity.CENTER })
         parent.addView(column, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         return number
     }
