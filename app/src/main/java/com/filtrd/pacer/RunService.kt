@@ -390,7 +390,9 @@ class RunService : Service(), LocationListener {
             .putExtra("pausedTime", pausedText)
             .putExtra("distance", distanceText).putExtra("pace", paceText))
         val status = if (paused) "Paused" else "$distanceText · $timeText"
-        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIFICATION_ID, notification(status))
+        val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        if (running || paused) notificationManager.notify(NOTIFICATION_ID, notification(status))
+        else notificationManager.cancel(NOTIFICATION_ID)
     }
 
     private fun saveState() {
