@@ -274,7 +274,7 @@ class MainActivity : Activity() {
         settingsContent.addView(unitOptions)
         addSectionSpacing(unitOptions)
         section(settingsContent, "Pace Warnings")
-        paceTargetEnabled = option("Pace warning", "paceTargetEnabled")
+        paceTargetEnabled = option("Pace time", "paceTargetEnabled")
         val initialTarget = (prefs.getInt("paceTargetSeconds", 330)).coerceIn(180, 600)
         paceTargetValue = label(formatPaceTarget(initialTarget), 16f, valueText)
         paceTargetSlider = SeekBar(this).apply {
