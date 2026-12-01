@@ -65,6 +65,7 @@ class RunService : Service(), LocationListener {
     private var nextDistance = 0.0
     private var nextSplitDistance = 0.0
     private var lastSplitElapsed = 0L
+    private var pendingSplitAnnouncement: String? = null
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -235,8 +236,8 @@ class RunService : Service(), LocationListener {
             if (metres in 0f..100f) distance += metres
         }
         lastLocation = location
-        checkAnnouncements()
         checkSplit()
+        checkAnnouncements()
         updateDisplay()
     }
 
@@ -278,7 +279,7 @@ class RunService : Service(), LocationListener {
             announce = true
             while (distance >= nextDistance) nextDistance += distanceInterval
         }
-        if (announce) speakUpdate()
+        if (announce || pendingSplitAnnouncement != null) speakUpdate()
         checkPaceTarget()
     }
 
@@ -287,11 +288,7 @@ class RunService : Service(), LocationListener {
         val unit = if (distanceMiles) "mile" else "kilometre"
         while (distance >= nextSplitDistance) {
             val splitSeconds = ((elapsed() - lastSplitElapsed) / 1000).coerceAtLeast(0)
-            val message = "Last $unit: ${splitSeconds / 60} minutes ${splitSeconds % 60} seconds."
-            if (ttsReady) {
-                audioManager.requestAudioFocus(audioFocusRequest)
-                tts?.speak(message, TextToSpeech.QUEUE_ADD, null, "pacer_split")
-            }
+            pendingSplitAnnouncement = "Last $unit: ${splitSeconds / 60} minutes ${splitSeconds % 60} seconds"
             lastSplitElapsed = elapsed()
             nextSplitDistance += distanceUnitMetres()
         }
@@ -340,15 +337,17 @@ class RunService : Service(), LocationListener {
         val pace = if (measuredDistance > 0.02) elapsed().toDouble() / 60_000.0 / measuredDistance else 0.0
         val parts = mutableListOf<String>()
         if (announceTime) parts.add("Time: " + (seconds / 60) + " minutes " + (seconds % 60) + " seconds")
+        pendingSplitAnnouncement?.let { parts.add(it) }
         if (announceDistance) parts.add("Distance: " + "%.2f".format(Locale.US, measuredDistance) + if (distanceMiles) " miles" else " kilometres")
         if (announcePace) {
-            parts.add(if (pace > 0) "Average pace " + pace.toInt() + " minutes " +
+            parts.add(if (pace > 0) "Average pace: " + pace.toInt() + " minutes " +
                 ((pace * 60).toInt() % 60) + if (distanceMiles) " seconds per mile" else " seconds per kilometre" else "Pace not available yet")
         }
         if (parts.isNotEmpty()) {
             audioManager.requestAudioFocus(audioFocusRequest)
             tts?.speak(parts.joinToString(". ") + ".",
                 TextToSpeech.QUEUE_FLUSH, null, "pacer_update")
+            pendingSplitAnnouncement = null
         }
     }
 
