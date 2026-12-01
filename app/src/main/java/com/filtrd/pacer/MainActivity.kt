@@ -399,32 +399,69 @@ class MainActivity : Activity() {
 
     private fun renderAnnouncementOrder() {
         announcementOrderContainer.removeAllViews()
-        announcementOrderContainer.setOnDragListener { _, event ->
+        announcementOrderContainer.setOnDragListener(announcementDragListener())
+        announcementOrder.forEach { key ->
+            val check = announcementCheck(key)
+            (check.parent as? ViewGroup)?.removeView(check)
+            val handle = label("⠿", 24f, Color.rgb(90, 105, 108)).apply {
+                gravity = Gravity.CENTER
+                contentDescription = "Drag to reorder"
+                setOnLongClickListener {
+                    val data = ClipData.newPlainText("announcement", key)
+                    val shadow = View.DragShadowBuilder(this)
+                    if (Build.VERSION.SDK_INT >= 24) startDragAndDrop(data, shadow, key, 0)
+                    else @Suppress("DEPRECATION") startDrag(data, shadow, key, 0)
+                    true
+                }
+            }
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(check, LinearLayout.LayoutParams(0, dp(48), 1f))
+                addView(handle, LinearLayout.LayoutParams(dp(48), dp(48)))
+                tag = key
+            }
+            row.setOnDragListener(announcementDragListener(key))
+            check.setOnDragListener(announcementDragListener(key))
+            handle.setOnDragListener(announcementDragListener(key))
+            announcementOrderContainer.addView(row)
+        }
+    }
+
+    private fun announcementDragListener(targetKey: String? = null) =
+        View.OnDragListener { view, event ->
             when (event.action) {
                 DragEvent.ACTION_DRAG_STARTED -> {
-                    val key = event.clipDescription?.label?.toString()
+                    val draggedKey = event.localState as? String
                     for (i in 0 until announcementOrderContainer.childCount) {
                         val row = announcementOrderContainer.getChildAt(i)
-                        if (row.tag == key) {
+                        if (row.tag == draggedKey) {
                             row.alpha = 1f
                             row.background = rounded(Color.rgb(248, 237, 232), 10)
                         }
                     }
                     true
                 }
-                DragEvent.ACTION_DRAG_LOCATION -> true
+                DragEvent.ACTION_DRAG_LOCATION, DragEvent.ACTION_DRAG_ENTERED,
+                DragEvent.ACTION_DRAG_EXITED -> true
                 DragEvent.ACTION_DROP -> {
-                    val key = event.clipData.getItemAt(0).text?.toString()
-                    if (key != null && key in announcementOrder) {
-                        var target = announcementOrderContainer.childCount
-                        for (i in 0 until announcementOrderContainer.childCount) {
-                            val row = announcementOrderContainer.getChildAt(i)
-                            if (event.y < row.top + row.height / 2f) {
-                                target = i
-                                break
+                    val draggedKey = event.localState as? String
+                    if (draggedKey != null && draggedKey in announcementOrder) {
+                        val target = if (targetKey == null) {
+                            var position = announcementOrderContainer.childCount
+                            for (i in 0 until announcementOrderContainer.childCount) {
+                                val row = announcementOrderContainer.getChildAt(i)
+                                if (event.y < row.top + row.height / 2f) {
+                                    position = i
+                                    break
+                                }
                             }
+                            position
+                        } else {
+                            announcementOrder.indexOf(targetKey) +
+                                if (event.y > view.height / 2f) 1 else 0
                         }
-                        moveAnnouncementTo(key, target)
+                        moveAnnouncementTo(draggedKey, target)
                     }
                     true
                 }
@@ -440,29 +477,6 @@ class MainActivity : Activity() {
                 else -> true
             }
         }
-        announcementOrder.forEach { key ->
-            val check = announcementCheck(key)
-            (check.parent as? ViewGroup)?.removeView(check)
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                addView(check, LinearLayout.LayoutParams(0, dp(48), 1f))
-                addView(label("⠿", 24f, Color.rgb(90, 105, 108)).apply {
-                    gravity = Gravity.CENTER
-                    contentDescription = "Drag to reorder"
-                    setOnLongClickListener {
-                        val data = ClipData.newPlainText("announcement", key)
-                        val shadow = View.DragShadowBuilder(this)
-                        if (Build.VERSION.SDK_INT >= 24) startDragAndDrop(data, shadow, key, 0)
-                        else @Suppress("DEPRECATION") startDrag(data, shadow, key, 0)
-                        true
-                    }
-                }, LinearLayout.LayoutParams(dp(48), dp(48)))
-            }
-            row.tag = key
-            announcementOrderContainer.addView(row)
-        }
-    }
 
     private fun moveAnnouncementTo(key: String, target: Int) {
         val index = announcementOrder.indexOf(key)
