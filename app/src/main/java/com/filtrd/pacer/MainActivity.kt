@@ -331,6 +331,7 @@ class MainActivity : Activity() {
             if (prefs.getBoolean("running", false)) {
                 startService(Intent(this, RunService::class.java).setAction(RunService.ACTION_STOP))
             } else {
+                stopService(Intent(this, RunService::class.java))
                 prefs.edit().putBoolean("hasStats", false).apply()
                 currentTime = "00:00"
                 currentElapsedTime = "00:00"
