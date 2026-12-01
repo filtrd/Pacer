@@ -197,7 +197,7 @@ class MainActivity : Activity() {
         paceTargetValue = label(formatInterval(initialTarget), 16f, Color.rgb(65, 73, 76))
         paceTargetSlider = SeekBar(this).apply {
             progressDrawable = sliderTrack()
-            thumbTintList = android.content.res.ColorStateList.valueOf(Color.rgb(75, 105, 102))
+            thumbTintList = android.content.res.ColorStateList.valueOf(Color.rgb(83, 107, 120))
             max = 420
             progress = initialTarget - 180
         }
@@ -271,7 +271,7 @@ class MainActivity : Activity() {
         timeValue = label(formatTimeInterval(initialSeconds), 16f, Color.rgb(65, 73, 76))
         timeSlider = SeekBar(this).apply {
             progressDrawable = sliderTrack()
-            thumbTintList = android.content.res.ColorStateList.valueOf(Color.rgb(75, 105, 102))
+            thumbTintList = android.content.res.ColorStateList.valueOf(Color.rgb(83, 107, 120))
             max = 29
             progress = initialSeconds / 30 - 1
         }
@@ -296,7 +296,7 @@ class MainActivity : Activity() {
         distanceValue = label(formatDistanceInterval(initialDistance), 16f, Color.rgb(65, 73, 76))
         distanceSlider = SeekBar(this).apply {
             progressDrawable = sliderTrack()
-            thumbTintList = android.content.res.ColorStateList.valueOf(Color.rgb(75, 105, 102))
+            thumbTintList = android.content.res.ColorStateList.valueOf(Color.rgb(83, 107, 120))
             max = 19
             progress = (initialDistance * 2).toInt() - 1
         }
