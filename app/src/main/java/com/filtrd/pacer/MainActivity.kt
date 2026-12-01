@@ -199,9 +199,8 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL
                 timeStat = stat(this, "00:00", "RUN TIME", true, true)
                 elapsedStat = stat(this, "00:00", "ELAPSED TIME", true, true)
+                pausedStat = stat(this, "00:00", "PAUSED TIME", true, true)
             })
-            addView(space(6))
-            pausedStat = stat(this, "00:00", "PAUSED TIME", true)
             addView(space(16))
             distanceStat = stat(this, "0.00 km", "DISTANCE")
         }
