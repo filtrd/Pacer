@@ -393,13 +393,6 @@ class MainActivity : Activity() {
             val handle = label("⠿", 24f, Color.rgb(90, 105, 108)).apply {
                 gravity = Gravity.CENTER
                 contentDescription = "Drag to reorder"
-                setOnLongClickListener {
-                    val data = ClipData.newPlainText("announcement", key)
-                    val shadow = View.DragShadowBuilder(this)
-                    if (Build.VERSION.SDK_INT >= 24) startDragAndDrop(data, shadow, key, 0)
-                    else @Suppress("DEPRECATION") startDrag(data, shadow, key, 0)
-                    true
-                }
             }
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -407,6 +400,13 @@ class MainActivity : Activity() {
                 addView(check, LinearLayout.LayoutParams(0, dp(48), 1f))
                 addView(handle, LinearLayout.LayoutParams(dp(48), dp(48)))
                 tag = key
+            }
+            handle.setOnLongClickListener {
+                val data = ClipData.newPlainText("announcement", key)
+                val shadow = View.DragShadowBuilder(row)
+                if (Build.VERSION.SDK_INT >= 24) handle.startDragAndDrop(data, shadow, key, 0)
+                else @Suppress("DEPRECATION") handle.startDrag(data, shadow, key, 0)
+                true
             }
             row.setOnDragListener(announcementDragListener(key))
             check.setOnDragListener(announcementDragListener(key))
@@ -423,7 +423,7 @@ class MainActivity : Activity() {
                     for (i in 0 until announcementOrderContainer.childCount) {
                         val row = announcementOrderContainer.getChildAt(i)
                         if (row.tag == draggedKey) {
-                            row.alpha = 1f
+                            row.alpha = 0.35f
                             row.background = rounded(Color.rgb(248, 237, 232), 10)
                         }
                     }
