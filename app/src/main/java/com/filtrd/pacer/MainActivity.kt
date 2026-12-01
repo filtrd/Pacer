@@ -404,7 +404,6 @@ class MainActivity : Activity() {
             var dragStartY = 0f
             var dragging = false
             handle.setOnLongClickListener {
-                dragStartY = handle.y
                 dragging = true
                 row.alpha = 0.65f
                 row.background = rounded(Color.rgb(248, 237, 232), 10)
@@ -412,8 +411,12 @@ class MainActivity : Activity() {
             }
             handle.setOnTouchListener { _, event ->
                 when (event.action) {
+                    MotionEvent.ACTION_DOWN -> {
+                        dragStartY = event.rawY
+                        false
+                    }
                     MotionEvent.ACTION_MOVE -> if (dragging) {
-                        row.translationY = event.rawY - dragStartY - handle.height / 2f
+                        row.translationY = event.rawY - dragStartY
                         true
                     } else false
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (dragging) {
