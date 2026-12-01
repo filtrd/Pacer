@@ -38,6 +38,7 @@ class MainActivity : Activity() {
     private lateinit var announceTime: CheckBox
     private lateinit var announceDistance: CheckBox
     private lateinit var announcePace: CheckBox
+    private lateinit var announceSplit: CheckBox
     private lateinit var paceTargetEnabled: CheckBox
     private lateinit var detectStopping: CheckBox
     private lateinit var unitOptions: RadioGroup
@@ -219,6 +220,7 @@ class MainActivity : Activity() {
         announceTime = option("Time", "announceTime")
         announceDistance = option("Distance", "announceDistance")
         announcePace = option("Avg pace", "announcePace")
+        announceSplit = option("Last km/mile", "announceSplit")
         paceTargetEnabled = option("Pace warning", "paceTargetEnabled")
         included.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -230,6 +232,7 @@ class MainActivity : Activity() {
             addView(announcePace, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(paceTargetEnabled, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         })
+        included.addView(announceSplit)
         settingsContent.addView(included)
         section(settingsContent, "Announcements Intervals")
 
@@ -375,6 +378,8 @@ class MainActivity : Activity() {
                 .putBoolean("announceTime", announceTime.isChecked)
                 .putBoolean("announceDistance", announceDistance.isChecked)
                 .putBoolean("announcePace", announcePace.isChecked)
+            .putBoolean("announceSplit", announceSplit.isChecked)
+                .putBoolean("announceSplit", announceSplit.isChecked)
                 .putBoolean("paceTargetEnabled", paceTargetEnabled.isChecked)
                 .apply()
         }
@@ -457,7 +462,7 @@ class MainActivity : Activity() {
         if ((timeEnabled.isChecked && intervalSeconds <= 0) ||
             (distanceEnabled.isChecked && kilometres <= 0f) ||
             (!timeEnabled.isChecked && !distanceEnabled.isChecked && !paceTargetEnabled.isChecked) ||
-            (!announceTime.isChecked && !announceDistance.isChecked && !announcePace.isChecked && !paceTargetEnabled.isChecked)
+            (!announceTime.isChecked && !announceDistance.isChecked && !announcePace.isChecked && !announceSplit.isChecked && !paceTargetEnabled.isChecked)
         ) {
             Toast.makeText(this, "Set a valid interval and select something to announce.", Toast.LENGTH_SHORT).show()
             return
@@ -507,6 +512,7 @@ class MainActivity : Activity() {
             .putExtra("announceTime", announceTime.isChecked)
             .putExtra("announceDistance", announceDistance.isChecked)
             .putExtra("announcePace", announcePace.isChecked)
+            .putExtra("announceSplit", announceSplit.isChecked)
             .putExtra("paceTargetEnabled", paceTargetEnabled.isChecked)
             .putExtra("detectStopping", detectStopping.isChecked)
             .putExtra("paceTargetSeconds", paceTargetSlider.progress + 180)
