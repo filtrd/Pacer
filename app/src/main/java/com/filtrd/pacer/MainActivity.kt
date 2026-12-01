@@ -210,17 +210,32 @@ class MainActivity : Activity() {
             setPadding(0, dp(2), 0, dp(28))
         })
         section(settingsContent, "Appearance")
-        val darkThemeOption = CheckBox(this).apply {
-            text = "Dark theme"
-            setTextColor(primaryText)
-            styleChoice(this)
-            isChecked = darkTheme
+        val themeOptions = RadioGroup(this).apply {
+            orientation = RadioGroup.HORIZONTAL
+            val light = RadioButton(this@MainActivity).apply {
+                text = "Light theme"
+                setTextColor(primaryText)
+                id = View.generateViewId()
+                styleChoice(this)
+            }
+            val dark = RadioButton(this@MainActivity).apply {
+                text = "Dark theme"
+                setTextColor(primaryText)
+                id = View.generateViewId()
+                styleChoice(this)
+            }
+            addView(light, RadioGroup.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(dark, RadioGroup.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            check(if (darkTheme) dark.id else light.id)
+            setOnCheckedChangeListener { _, checkedId ->
+                val useDarkTheme = checkedId == dark.id
+                if (useDarkTheme != darkTheme) {
+                    prefs.edit().putBoolean("darkTheme", useDarkTheme).apply()
+                    recreate()
+                }
+            }
         }
-        settingsContent.addView(darkThemeOption)
-        darkThemeOption.setOnCheckedChangeListener { _, checked ->
-            prefs.edit().putBoolean("darkTheme", checked).apply()
-            recreate()
-        }
+        settingsContent.addView(themeOptions)
         section(settingsContent, "Pace Warnings")
         paceTargetEnabled = option("Pace warning", "paceTargetEnabled")
         val initialTarget = (prefs.getInt("paceTargetSeconds", 330)).coerceIn(180, 600)
