@@ -225,7 +225,6 @@ class MainActivity : Activity() {
         announceDistance = option("Distance", "announceDistance")
         announcePace = option("Avg pace", "announcePace")
         announceSplit = option("Last km/mile", "announceSplit")
-        paceTargetEnabled = option("Pace warning", "paceTargetEnabled")
         announcementOrder = (prefs.getString("announcementOrder", null)
             ?.split(",") ?: listOf("time", "split", "distance", "pace"))
             .filter { it in listOf("time", "split", "distance", "pace") }
@@ -238,7 +237,6 @@ class MainActivity : Activity() {
         }
         renderAnnouncementOrder()
         settingsContent.addView(announcementOrderContainer)
-        settingsContent.addView(paceTargetEnabled)
         section(settingsContent, "Announcements Intervals")
 
         timeEnabled = CheckBox(this).apply {
@@ -297,6 +295,7 @@ class MainActivity : Activity() {
         updateIntervalControls(prefs.getBoolean("running", false))
 
         section(settingsContent, "Pace Warnings")
+        paceTargetEnabled = option("Pace warning", "paceTargetEnabled")
         val initialTarget = (prefs.getInt("paceTargetSeconds", 330)).coerceIn(180, 600)
         paceTargetValue = label(formatInterval(initialTarget), 16f, Color.rgb(65, 73, 76))
         paceTargetSlider = SeekBar(this).apply {
@@ -305,21 +304,9 @@ class MainActivity : Activity() {
             progress = initialTarget - 180
         }
         paceTargetSlider.setOnSeekBarChangeListener(sliderListener { step ->
-            paceTargetValue.text = formatInterval(step + 179)
+            paceTargetValue.text = formatInterval(step + 180)
         })
-        val targetRow = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(LinearLayout(this@MainActivity).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                addView(paceTargetSlider, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
-                    rightMargin = dp(12)
-                })
-                addView(paceTargetValue, LinearLayout.LayoutParams(dp(88), dp(48)).apply {
-                    gravity = Gravity.CENTER_VERTICAL
-                })
-            })
-        }
-        settingsContent.addView(targetRow)
+        settingsContent.addView(sliderRow(paceTargetEnabled, paceTargetSlider, paceTargetValue))
         settingsContent.addView(space(24))
 
         startButton = button("Start")
