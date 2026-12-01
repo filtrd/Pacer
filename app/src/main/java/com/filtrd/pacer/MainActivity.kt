@@ -432,11 +432,13 @@ class MainActivity : Activity() {
     private fun sliderRow(check: CheckBox, slider: SeekBar, value: TextView) =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(check)
+            addView(LinearLayout(this@MainActivity).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(check, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                value.gravity = Gravity.END or Gravity.CENTER_VERTICAL
+                addView(value, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)))
+            })
             addView(slider, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
-            addView(value, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-            }.also { value.gravity = Gravity.CENTER })
         }
 
     private fun sliderListener(onChange: (Int) -> Unit) = object : SeekBar.OnSeekBarChangeListener {
