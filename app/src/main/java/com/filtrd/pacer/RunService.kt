@@ -68,6 +68,8 @@ class RunService : Service(), LocationListener {
     private var nextSplitDistance = 0.0
     private var lastSplitElapsed = 0L
     private var pendingSplitAnnouncement: String? = null
+    private val splitHistory = mutableListOf<String>()
+    private var completedSplits = 0
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -152,6 +154,8 @@ class RunService : Service(), LocationListener {
         nextDistance = distanceInterval
         nextSplitDistance = distanceUnitMetres()
         lastSplitElapsed = 0L
+        splitHistory.clear()
+        completedSplits = 0
         lastPaceStatus = 0
         lastLocation = null
         stationarySince = 0L
@@ -299,6 +303,10 @@ class RunService : Service(), LocationListener {
         val unit = if (distanceMiles) "mile" else "kilometre"
         while (distance >= nextSplitDistance) {
             val splitSeconds = ((elapsed() - lastSplitElapsed) / 1000).coerceAtLeast(0)
+            completedSplits++
+            val splitTime = "%02d:%02d".format(Locale.US, splitSeconds / 60, splitSeconds % 60)
+            val splitLabel = if (distanceMiles) "mile" else "km"
+            splitHistory.add("$completedSplits $splitLabel  ·  $splitTime")
             pendingSplitAnnouncement = "Last $unit: ${splitSeconds / 60} minutes ${splitSeconds % 60} seconds"
             lastSplitElapsed = elapsed()
             nextSplitDistance += distanceUnitMetres()
@@ -388,7 +396,8 @@ class RunService : Service(), LocationListener {
         sendBroadcast(Intent(ACTION_UPDATE).setPackage(packageName)
             .putExtra("time", timeText).putExtra("elapsedTime", elapsedText)
             .putExtra("pausedTime", pausedText)
-            .putExtra("distance", distanceText).putExtra("pace", paceText))
+            .putExtra("distance", distanceText).putExtra("pace", paceText)
+            .putStringArrayListExtra("splits", ArrayList(splitHistory)))
         val status = if (paused) "Paused" else "$distanceText · $timeText"
         val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (running || paused) notificationManager.notify(NOTIFICATION_ID, notification(status))
