@@ -241,7 +241,7 @@ class MainActivity : Activity() {
         section(settingsContent, "Pace Warnings")
         paceTargetEnabled = option("Pace warning", "paceTargetEnabled")
         val initialTarget = (prefs.getInt("paceTargetSeconds", 330)).coerceIn(180, 600)
-        paceTargetValue = label(formatInterval(initialTarget), 16f, valueText)
+        paceTargetValue = label(formatPaceTarget(initialTarget), 16f, valueText)
         paceTargetSlider = SeekBar(this).apply {
             progressDrawable = sliderTrack()
             thumbTintList = android.content.res.ColorStateList.valueOf(sliderThumbColor)
@@ -249,7 +249,7 @@ class MainActivity : Activity() {
             progress = initialTarget - 180
         }
         paceTargetSlider.setOnSeekBarChangeListener(sliderListener { step ->
-            paceTargetValue.text = formatInterval(step + 180)
+            paceTargetValue.text = formatPaceTarget(step + 180)
         })
         settingsContent.addView(sliderRow(paceTargetEnabled, paceTargetSlider, paceTargetValue))
         section(settingsContent, "Distance Units")
@@ -517,6 +517,8 @@ class MainActivity : Activity() {
 
     private fun paceUnit() = if (distanceUnit == "miles") " /mile" else " /km"
 
+    private fun formatPaceTarget(seconds: Int) = formatInterval(seconds) + paceUnit()
+
     private fun formatDistanceInterval(value: Float) =
         "%.1f %s".format(java.util.Locale.US, value, if (distanceUnit == "miles") "miles" else "km")
 
@@ -524,7 +526,7 @@ class MainActivity : Activity() {
 
     private fun updateUnitLabels() {
         distanceValue.text = formatDistanceInterval((distanceSlider.progress + 1) / 2f)
-        paceTargetValue.text = formatInterval(paceTargetSlider.progress + 180)
+        paceTargetValue.text = formatPaceTarget(paceTargetSlider.progress + 180)
         distanceStat.text = if (distanceUnit == "miles") "0.00 miles" else "0.00 km"
         paceStat.text = "--:--" + paceUnit()
     }
