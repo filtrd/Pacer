@@ -195,11 +195,13 @@ class MainActivity : Activity() {
             background = rounded(statsSurface, 16)
             paceStat = stat(this, "--:-- /km", "AVG PACE")
             addView(space(16))
-            timeStat = stat(this, "00:00", "RUN TIME")
-            addView(space(16))
+            addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                timeStat = stat(this, "00:00", "RUN TIME", true, true)
+                elapsedStat = stat(this, "00:00", "ELAPSED TIME", true, true)
+            })
+            addView(space(6))
             pausedStat = stat(this, "00:00", "PAUSED TIME", true)
-            addView(space(16))
-            elapsedStat = stat(this, "00:00", "ELAPSED TIME")
             addView(space(16))
             distanceStat = stat(this, "0.00 km", "DISTANCE")
         }
@@ -721,7 +723,7 @@ class MainActivity : Activity() {
         stopButton.visibility = if (running || hasStats) View.VISIBLE else View.GONE
     }
 
-    private fun stat(parent: LinearLayout, value: String, caption: String, small: Boolean = false): TextView {
+    private fun stat(parent: LinearLayout, value: String, caption: String, small: Boolean = false, compact: Boolean = false): TextView {
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, 0, dp(8), 0)
@@ -730,7 +732,9 @@ class MainActivity : Activity() {
         column.gravity = Gravity.CENTER
         column.addView(number)
         column.addView(label(caption, if (small) 9f else 10f, mutedText).apply { gravity = Gravity.CENTER })
-        parent.addView(column, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        val params = if (compact) LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            else LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        parent.addView(column, params)
         return number
     }
 
