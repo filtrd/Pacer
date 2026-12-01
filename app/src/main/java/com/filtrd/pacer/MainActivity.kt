@@ -378,7 +378,6 @@ class MainActivity : Activity() {
                 .putBoolean("announceTime", announceTime.isChecked)
                 .putBoolean("announceDistance", announceDistance.isChecked)
                 .putBoolean("announcePace", announcePace.isChecked)
-            .putBoolean("announceSplit", announceSplit.isChecked)
                 .putBoolean("announceSplit", announceSplit.isChecked)
                 .putBoolean("paceTargetEnabled", paceTargetEnabled.isChecked)
                 .apply()
@@ -461,7 +460,7 @@ class MainActivity : Activity() {
         val kilometres = (distanceSlider.progress + 1) / 2f
         if ((timeEnabled.isChecked && intervalSeconds <= 0) ||
             (distanceEnabled.isChecked && kilometres <= 0f) ||
-            (!timeEnabled.isChecked && !distanceEnabled.isChecked && !paceTargetEnabled.isChecked) ||
+            (!timeEnabled.isChecked && !distanceEnabled.isChecked && !paceTargetEnabled.isChecked && !announceSplit.isChecked) ||
             (!announceTime.isChecked && !announceDistance.isChecked && !announcePace.isChecked && !announceSplit.isChecked && !paceTargetEnabled.isChecked)
         ) {
             Toast.makeText(this, "Set a valid interval and select something to announce.", Toast.LENGTH_SHORT).show()
@@ -496,6 +495,7 @@ class MainActivity : Activity() {
             .putBoolean("announceTime", announceTime.isChecked)
             .putBoolean("announceDistance", announceDistance.isChecked)
             .putBoolean("announcePace", announcePace.isChecked)
+            .putBoolean("announceSplit", announceSplit.isChecked)
             .putBoolean("paceTargetEnabled", paceTargetEnabled.isChecked)
             .putBoolean("detectStopping", detectStopping.isChecked)
             .putInt("paceTargetSeconds", paceTargetSlider.progress + 180)
