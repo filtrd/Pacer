@@ -434,6 +434,10 @@ class MainActivity : Activity() {
         announcementOrder.removeAt(index)
         announcementOrder.add(target, key)
         prefs.edit().putString("announcementOrder", announcementOrder.joinToString(",")).apply()
+        if (prefs.getBoolean("running", false)) {
+            startService(Intent(this, RunService::class.java).setAction(RunService.ACTION_ORDER)
+                .putStringArrayListExtra("announcementOrder", ArrayList(announcementOrder)))
+        }
         renderAnnouncementOrder()
     }
 
