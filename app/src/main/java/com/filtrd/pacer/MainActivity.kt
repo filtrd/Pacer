@@ -238,20 +238,6 @@ class MainActivity : Activity() {
             }
         }
         settingsContent.addView(themeOptions)
-        section(settingsContent, "Pace Warnings")
-        paceTargetEnabled = option("Pace warning", "paceTargetEnabled")
-        val initialTarget = (prefs.getInt("paceTargetSeconds", 330)).coerceIn(180, 600)
-        paceTargetValue = label(formatPaceTarget(initialTarget), 16f, valueText)
-        paceTargetSlider = SeekBar(this).apply {
-            progressDrawable = sliderTrack()
-            thumbTintList = android.content.res.ColorStateList.valueOf(sliderThumbColor)
-            max = 420
-            progress = initialTarget - 180
-        }
-        paceTargetSlider.setOnSeekBarChangeListener(sliderListener { step ->
-            paceTargetValue.text = formatPaceTarget(step + 180)
-        })
-        settingsContent.addView(sliderRow(paceTargetEnabled, paceTargetSlider, paceTargetValue))
         section(settingsContent, "Distance Units")
         (settingsContent.getChildAt(settingsContent.childCount - 1).layoutParams as LinearLayout.LayoutParams).topMargin = 0
         distanceUnit = prefs.getString("distanceUnit", "km") ?: "km"
@@ -273,6 +259,20 @@ class MainActivity : Activity() {
             }
         }
         settingsContent.addView(unitOptions)
+        section(settingsContent, "Pace Warnings")
+        paceTargetEnabled = option("Pace warning", "paceTargetEnabled")
+        val initialTarget = (prefs.getInt("paceTargetSeconds", 330)).coerceIn(180, 600)
+        paceTargetValue = label(formatPaceTarget(initialTarget), 16f, valueText)
+        paceTargetSlider = SeekBar(this).apply {
+            progressDrawable = sliderTrack()
+            thumbTintList = android.content.res.ColorStateList.valueOf(sliderThumbColor)
+            max = 420
+            progress = initialTarget - 180
+        }
+        paceTargetSlider.setOnSeekBarChangeListener(sliderListener { step ->
+            paceTargetValue.text = formatPaceTarget(step + 180)
+        })
+        settingsContent.addView(sliderRow(paceTargetEnabled, paceTargetSlider, paceTargetValue))
         section(settingsContent, "Run Detection")
         detectStopping = CheckBox(this).apply {
             text = "Automatically pause when stopped"
