@@ -405,7 +405,10 @@ class MainActivity : Activity() {
                     val key = event.clipDescription?.label?.toString()
                     for (i in 0 until announcementOrderContainer.childCount) {
                         val row = announcementOrderContainer.getChildAt(i)
-                        if (row.tag == key) row.alpha = 0.45f
+                        if (row.tag == key) {
+                            row.alpha = 1f
+                            row.background = rounded(Color.rgb(248, 237, 232), 10)
+                        }
                     }
                     true
                 }
@@ -427,7 +430,10 @@ class MainActivity : Activity() {
                 }
                 DragEvent.ACTION_DRAG_ENDED -> {
                     for (i in 0 until announcementOrderContainer.childCount) {
-                        announcementOrderContainer.getChildAt(i).alpha = 1f
+                        announcementOrderContainer.getChildAt(i).apply {
+                            alpha = 1f
+                            background = null
+                        }
                     }
                     true
                 }
