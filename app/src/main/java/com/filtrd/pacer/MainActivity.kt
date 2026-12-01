@@ -273,7 +273,7 @@ class MainActivity : Activity() {
         }
         settingsContent.addView(unitOptions)
         addSectionSpacing(unitOptions)
-        section(settingsContent, "Pace Warnings")
+        section(settingsContent, "Pace Announcement")
         paceTargetEnabled = option("Pace time", "paceTargetEnabled")
         val initialTarget = (prefs.getInt("paceTargetSeconds", 330)).coerceIn(180, 600)
         paceTargetValue = label(formatPaceTarget(initialTarget), 16f, valueText)
@@ -296,7 +296,7 @@ class MainActivity : Activity() {
         }
         settingsContent.addView(detectStopping)
         addSectionSpacing(detectStopping)
-        section(settingsContent, "Voice Announcements")
+        section(settingsContent, "Other Announcements")
         announceTime = option("Time", "announceTime")
         announceDistance = option("Distance", "announceDistance")
         announcePace = option("Avg pace", "announcePace")
