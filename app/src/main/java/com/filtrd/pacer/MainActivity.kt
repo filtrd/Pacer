@@ -39,6 +39,8 @@ class MainActivity : Activity() {
     private lateinit var announceDistance: CheckBox
     private lateinit var announcePace: CheckBox
     private lateinit var announceSplit: CheckBox
+    private lateinit var announcementOrderContainer: LinearLayout
+    private var announcementOrder = mutableListOf("time", "split", "distance", "pace")
     private lateinit var paceTargetEnabled: CheckBox
     private lateinit var detectStopping: CheckBox
     private lateinit var unitOptions: RadioGroup
@@ -216,24 +218,24 @@ class MainActivity : Activity() {
         }
         settingsContent.addView(detectStopping)
         section(settingsContent, "Voice Announcements")
-        val included = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         announceTime = option("Time", "announceTime")
         announceDistance = option("Distance", "announceDistance")
         announcePace = option("Avg pace", "announcePace")
         announceSplit = option("Last km/mile", "announceSplit")
         paceTargetEnabled = option("Pace warning", "paceTargetEnabled")
-        included.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            addView(announceTime, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            addView(announceDistance, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        })
-        included.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            addView(announcePace, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            addView(paceTargetEnabled, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        })
-        included.addView(announceSplit)
-        settingsContent.addView(included)
+        announcementOrder = (prefs.getString("announcementOrder", null)
+            ?.split(",") ?: listOf("time", "split", "distance", "pace"))
+            .filter { it in listOf("time", "split", "distance", "pace") }
+            .distinct().toMutableList()
+        for (key in listOf("time", "split", "distance", "pace")) {
+            if (key !in announcementOrder) announcementOrder.add(key)
+        }
+        announcementOrderContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        renderAnnouncementOrder()
+        settingsContent.addView(announcementOrderContainer)
+        settingsContent.addView(paceTargetEnabled)
         section(settingsContent, "Announcements Intervals")
 
         timeEnabled = CheckBox(this).apply {
@@ -379,9 +381,60 @@ class MainActivity : Activity() {
                 .putBoolean("announceDistance", announceDistance.isChecked)
                 .putBoolean("announcePace", announcePace.isChecked)
                 .putBoolean("announceSplit", announceSplit.isChecked)
+                .putString("announcementOrder", announcementOrder.joinToString(","))
                 .putBoolean("paceTargetEnabled", paceTargetEnabled.isChecked)
                 .apply()
         }
+    }
+
+    private fun announcementCheck(key: String) = when (key) {
+        "time" -> announceTime
+        "split" -> announceSplit
+        "distance" -> announceDistance
+        else -> announcePace
+    }
+
+    private fun renderAnnouncementOrder() {
+        announcementOrderContainer.removeAllViews()
+        announcementOrder.forEachIndexed { index, key ->
+            val check = announcementCheck(key)
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(check, LinearLayout.LayoutParams(0, dp(48), 1f))
+                addView(Button(this@MainActivity).apply {
+                    text = "↑"
+                    textSize = 18f
+                    isAllCaps = false
+                    setTextColor(Color.rgb(45, 50, 52))
+                    background = null
+                    isEnabled = index > 0
+                    contentDescription = "Move " + check.text + " up"
+                    setOnClickListener { moveAnnouncement(key, -1) }
+                }, LinearLayout.LayoutParams(dp(44), dp(44)))
+                addView(Button(this@MainActivity).apply {
+                    text = "↓"
+                    textSize = 18f
+                    isAllCaps = false
+                    setTextColor(Color.rgb(45, 50, 52))
+                    background = null
+                    isEnabled = index < announcementOrder.lastIndex
+                    contentDescription = "Move " + check.text + " down"
+                    setOnClickListener { moveAnnouncement(key, 1) }
+                }, LinearLayout.LayoutParams(dp(44), dp(44)))
+            }
+            announcementOrderContainer.addView(row)
+        }
+    }
+
+    private fun moveAnnouncement(key: String, direction: Int) {
+        val index = announcementOrder.indexOf(key)
+        val target = index + direction
+        if (index < 0 || target !in announcementOrder.indices) return
+        announcementOrder.removeAt(index)
+        announcementOrder.add(target, key)
+        prefs.edit().putString("announcementOrder", announcementOrder.joinToString(",")).apply()
+        renderAnnouncementOrder()
     }
 
     private fun paceUnit() = if (distanceUnit == "miles") " /mile" else " /km"
@@ -513,6 +566,7 @@ class MainActivity : Activity() {
             .putExtra("announceDistance", announceDistance.isChecked)
             .putExtra("announcePace", announcePace.isChecked)
             .putExtra("announceSplit", announceSplit.isChecked)
+            .putStringArrayListExtra("announcementOrder", ArrayList(announcementOrder))
             .putExtra("paceTargetEnabled", paceTargetEnabled.isChecked)
             .putExtra("detectStopping", detectStopping.isChecked)
             .putExtra("paceTargetSeconds", paceTargetSlider.progress + 180)
