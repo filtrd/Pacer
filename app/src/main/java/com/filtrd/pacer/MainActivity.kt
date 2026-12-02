@@ -275,8 +275,7 @@ class MainActivity : Activity() {
         }
         settingsContent.addView(unitOptions)
         addSectionSpacing(unitOptions)
-        section(settingsContent, "Pace Announcement")
-        paceTargetEnabled = option("Pace time", "paceTargetEnabled")
+        section(settingsContent, "Pace")
         val initialTarget = prefs.getInt("paceTargetSeconds", 330).coerceIn(180, 600)
         paceTargetMinutes = NumberPicker(this).apply {
             minValue = 3
@@ -304,7 +303,6 @@ class MainActivity : Activity() {
         }
         settingsContent.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(paceTargetEnabled)
             addView(pacePickers)
         }.also(::addSectionSpacing))
         section(settingsContent, "Run Detection")
@@ -316,7 +314,18 @@ class MainActivity : Activity() {
         }
         settingsContent.addView(detectStopping)
         addSectionSpacing(detectStopping)
-        section(settingsContent, "Other Announcements")
+        section(settingsContent, "Announcements")
+        paceTargetEnabled = option("Pace time", "paceTargetEnabled")
+        settingsContent.addView(paceTargetEnabled.also(::addSectionSpacing))
+        settingsContent.addView(View(this).apply {
+            setBackgroundColor(activeTrackColor)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
+                topMargin = dp(6)
+                bottomMargin = dp(6)
+                leftMargin = dp(4)
+                rightMargin = dp(4)
+            }
+        })
         announceTime = option("Time", "announceTime")
         announceDistance = option("Distance", "announceDistance")
         announcePace = option("Avg pace", "announcePace")
