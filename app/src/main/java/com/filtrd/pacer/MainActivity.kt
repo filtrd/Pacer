@@ -88,6 +88,7 @@ class MainActivity : Activity() {
     private var currentPausedTime = "00:00"
     private var currentDistance = "0.00 km"
     private var currentPace = "--:-- /km"
+    private var currentSplits = emptyList<String>()
 
     @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -113,11 +114,15 @@ class MainActivity : Activity() {
                         pausedStat.text = currentPausedTime
                         distanceStat.text = currentDistance
                         paceStat.text = currentPace
-                        splitList.removeAllViews()
-                        intent.getStringArrayListExtra("splits")?.forEach { split ->
-                            splitList.addView(label(split, 14f, valueText).apply {
-                                setPadding(dp(8), dp(8), dp(8), dp(8))
-                            })
+                        val splits = intent.getStringArrayListExtra("splits") ?: emptyList()
+                        if (splits != currentSplits) {
+                            currentSplits = splits.toList()
+                            splitList.removeAllViews()
+                            currentSplits.forEach { split ->
+                                splitList.addView(label(split, 14f, valueText).apply {
+                                    setPadding(dp(8), dp(8), dp(8), dp(8))
+                                })
+                            }
                         }
                     }
                     RunService.ACTION_STATE -> {
@@ -457,6 +462,7 @@ class MainActivity : Activity() {
                 currentTime = "00:00"
                 currentElapsedTime = "00:00"
                 currentPausedTime = "00:00"
+                currentSplits = emptyList()
                 splitList.removeAllViews()
                 timeStat.text = currentTime
                 elapsedStat.text = currentElapsedTime
