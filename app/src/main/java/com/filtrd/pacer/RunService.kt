@@ -24,6 +24,18 @@ import android.speech.tts.TextToSpeech
 import java.util.Locale
 
 class RunService : Service(), LocationListener {
+    private data class RunMetrics(
+        val elapsedMillis: Long,
+        val distanceUnits: Double,
+        val paceSeconds: Double
+    )
+
+    private fun metrics(): RunMetrics {
+        val elapsedMillis = elapsed()
+        val distanceUnits = distance / distanceUnitMetres()
+        val paceSeconds = if (distanceUnits > 0.02) elapsedMillis / 1000.0 / distanceUnits else 0.0
+        return RunMetrics(elapsedMillis, distanceUnits, paceSeconds)
+    }
     companion object {
         const val ACTION_START = "com.filtrd.pacer.START"
         const val ACTION_PAUSE = "com.filtrd.pacer.PAUSE"
@@ -342,7 +354,7 @@ class RunService : Service(), LocationListener {
 
     private fun checkPaceTarget() {
         if (!paceTargetEnabled || distance <= 20.0) return
-        val paceSeconds = elapsed().toDouble() / 1000.0 / (distance / distanceUnitMetres())
+        val paceSeconds = metrics().paceSeconds
         val status = when (lastPaceStatus) {
             -1 -> when {
                 paceSeconds >= paceTargetSeconds + 5 -> 1
@@ -378,9 +390,10 @@ class RunService : Service(), LocationListener {
 
     private fun speakUpdate() {
         if (!ttsReady) return
-        val seconds = elapsed() / 1000
-        val measuredDistance = distance / distanceUnitMetres()
-        val pace = if (measuredDistance > 0.02) elapsed().toDouble() / 60_000.0 / measuredDistance else 0.0
+        val runMetrics = metrics()
+        val seconds = runMetrics.elapsedMillis / 1000
+        val measuredDistance = runMetrics.distanceUnits
+        val pace = runMetrics.paceSeconds / 60.0
         val parts = mutableListOf<String>()
         val announcements = mapOf(
             "time" to if (announceTime) "Time: " + (seconds / 60) + " minutes " + (seconds % 60) + " seconds" else null,
@@ -408,10 +421,10 @@ class RunService : Service(), LocationListener {
     }
 
     private fun updateDisplay() {
-        val seconds = elapsed() / 1000
-        val measuredDistance = distance / distanceUnitMetres()
-        val pace = if (measuredDistance > 0.02) elapsed().toDouble() / 60_000.0 / measuredDistance else 0.0
-        val paceSeconds = (pace * 60).toInt()
+        val runMetrics = metrics()
+        val seconds = runMetrics.elapsedMillis / 1000
+        val measuredDistance = runMetrics.distanceUnits
+        val paceSeconds = runMetrics.paceSeconds.toInt()
         val paceUnit = if (distanceMiles) "mile" else "km"
         val paceText = if (pace > 0) "%02d:%02d /%s".format(paceSeconds / 60, paceSeconds % 60, paceUnit) else "--:-- /$paceUnit"
         val timeText = "%02d:%02d".format(seconds / 60, seconds % 60)
