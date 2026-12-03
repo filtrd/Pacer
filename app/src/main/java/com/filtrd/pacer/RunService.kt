@@ -82,6 +82,7 @@ class RunService : Service(), LocationListener {
     private val pendingSplitAnnouncements = mutableListOf<String>()
     private var lastLocationElapsed = 0L
     private var lastNotificationStatus: String? = null
+    private var lastUpdateBroadcast: List<Any>? = null
     private val splitHistory = mutableListOf<String>()
     private var completedSplits = 0
 
@@ -171,6 +172,7 @@ class RunService : Service(), LocationListener {
         lastSplitElapsed = 0L
         splitHistory.clear()
         pendingSplitAnnouncements.clear()
+        lastUpdateBroadcast = null
         completedSplits = 0
         lastPaceStatus = 0
         lastLocation = null
@@ -226,6 +228,7 @@ class RunService : Service(), LocationListener {
     }
 
     private fun finishRun() {
+        if (!running && !paused) return
         if (running) elapsedBeforePause = elapsed()
         running = false
         paused = false
@@ -433,11 +436,15 @@ class RunService : Service(), LocationListener {
         val pausedSeconds = ((elapsedTotal() - elapsed()) / 1000).coerceAtLeast(0)
         val pausedText = "%02d:%02d".format(pausedSeconds / 60, pausedSeconds % 60)
         val distanceText = "%.2f %s".format(Locale.US, measuredDistance, if (distanceMiles) "miles" else "km")
-        sendBroadcast(Intent(ACTION_UPDATE).setPackage(packageName)
-            .putExtra("time", timeText).putExtra("elapsedTime", elapsedText)
-            .putExtra("pausedTime", pausedText)
-            .putExtra("distance", distanceText).putExtra("pace", paceText)
-            .putStringArrayListExtra("splits", ArrayList(splitHistory)))
+        val update = listOf(timeText, elapsedText, pausedText, distanceText, paceText, splitHistory.toList())
+        if (update != lastUpdateBroadcast) {
+            sendBroadcast(Intent(ACTION_UPDATE).setPackage(packageName)
+                .putExtra("time", timeText).putExtra("elapsedTime", elapsedText)
+                .putExtra("pausedTime", pausedText)
+                .putExtra("distance", distanceText).putExtra("pace", paceText)
+                .putStringArrayListExtra("splits", ArrayList(splitHistory)))
+            lastUpdateBroadcast = update
+        }
         val status = if (paused) "Paused" else "$distanceText · Running"
         val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (running || paused) {
