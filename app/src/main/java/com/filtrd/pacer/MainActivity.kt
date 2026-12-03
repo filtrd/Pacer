@@ -613,8 +613,6 @@ class MainActivity : Activity() {
 
     private fun selectedPaceTargetSeconds() = paceTargetMinutes.value * 60 + paceTargetSeconds.value
 
-    private fun formatPaceTarget(seconds: Int) = formatInterval(seconds) + paceUnit()
-
     private fun formatDistanceInterval(value: Float) =
         "%.1f %s".format(java.util.Locale.US, value, if (distanceUnit == "miles") "miles" else "km")
 
@@ -684,14 +682,6 @@ class MainActivity : Activity() {
             })
             addView(slider, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
         }
-
-    private fun sliderListener(onChange: (Int) -> Unit) = object : SeekBar.OnSeekBarChangeListener {
-        override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-            onChange(progress + 1)
-        }
-        override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-        override fun onStopTrackingTouch(seekBar: SeekBar?) {}
-    }
 
     private fun startRun() {
         val intervalSeconds = (timeSlider.progress + 1) * 30L
