@@ -194,6 +194,44 @@ class MainActivity : Activity() {
         }
         root.addView(runContent)
         root.addView(settingsPanel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        buildRunScreen()
+        buildSettingsScreen()
+
+
+        currentDistance = if (distanceUnit == "miles") "0.00 miles" else "0.00 km"
+        currentPace = "--:--" + paceUnit()
+        timeStat.text = currentTime
+        elapsedStat.text = currentElapsedTime
+        pausedStat.text = currentPausedTime
+        distanceStat.text = currentDistance
+        paceStat.text = currentPace
+        startButton.setOnClickListener {
+            if (prefs.getBoolean("running", false)) {
+                val action = if (prefs.getBoolean("paused", false)) RunService.ACTION_RESUME else RunService.ACTION_PAUSE
+                startService(Intent(this, RunService::class.java).setAction(action))
+            } else startRun()
+        }
+        stopButton.setOnClickListener {
+            if (prefs.getBoolean("running", false)) {
+                startService(Intent(this, RunService::class.java).setAction(RunService.ACTION_STOP))
+            } else {
+                startService(Intent(this, RunService::class.java).setAction(RunService.ACTION_STOP))
+                prefs.edit().putBoolean("hasStats", false).apply()
+                currentTime = "00:00"
+                currentElapsedTime = "00:00"
+                currentPausedTime = "00:00"
+                currentSplits = emptyList()
+                splitList.removeAllViews()
+                timeStat.text = currentTime
+                elapsedStat.text = currentElapsedTime
+                distanceStat.text = if (distanceUnit == "miles") "0.00 miles" else "0.00 km"
+                paceStat.text = "--:-- /" + distanceUnit
+                updateButtons(false, false)
+            }
+        }
+    }
+
+    private fun buildRunScreen() {
         runContent.addView(label("RUN", 12f, secondaryText).apply {
             letterSpacing = 0.18f
             setPadding(0, dp(2), 0, dp(28))
@@ -244,38 +282,6 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, dp(144)
         ))
         runContent.addView(splitSection)
-
-        currentDistance = if (distanceUnit == "miles") "0.00 miles" else "0.00 km"
-        currentPace = "--:--" + paceUnit()
-        timeStat.text = currentTime
-        elapsedStat.text = currentElapsedTime
-        pausedStat.text = currentPausedTime
-        distanceStat.text = currentDistance
-        paceStat.text = currentPace
-        startButton.setOnClickListener {
-            if (prefs.getBoolean("running", false)) {
-                val action = if (prefs.getBoolean("paused", false)) RunService.ACTION_RESUME else RunService.ACTION_PAUSE
-                startService(Intent(this, RunService::class.java).setAction(action))
-            } else startRun()
-        }
-        stopButton.setOnClickListener {
-            if (prefs.getBoolean("running", false)) {
-                startService(Intent(this, RunService::class.java).setAction(RunService.ACTION_STOP))
-            } else {
-                startService(Intent(this, RunService::class.java).setAction(RunService.ACTION_STOP))
-                prefs.edit().putBoolean("hasStats", false).apply()
-                currentTime = "00:00"
-                currentElapsedTime = "00:00"
-                currentPausedTime = "00:00"
-                currentSplits = emptyList()
-                splitList.removeAllViews()
-                timeStat.text = currentTime
-                elapsedStat.text = currentElapsedTime
-                distanceStat.text = if (distanceUnit == "miles") "0.00 miles" else "0.00 km"
-                paceStat.text = "--:-- /" + distanceUnit
-                updateButtons(false, false)
-            }
-        }
     }
 
     private fun buildSettingsScreen() {
