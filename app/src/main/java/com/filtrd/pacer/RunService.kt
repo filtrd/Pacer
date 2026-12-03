@@ -156,6 +156,7 @@ class RunService : Service(), LocationListener {
         nextSplitDistance = distanceUnitMetres()
         lastSplitElapsed = 0L
         splitHistory.clear()
+        pendingSplitAnnouncements.clear()
         completedSplits = 0
         lastPaceStatus = 0
         lastLocation = null
