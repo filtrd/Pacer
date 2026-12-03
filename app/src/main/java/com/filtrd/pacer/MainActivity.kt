@@ -350,14 +350,18 @@ class MainActivity : Activity() {
         addSectionSpacing(unitOptions)
         section(settingsContent, "Pace")
         val initialTarget = prefs.getInt("paceTargetSeconds", 330).coerceIn(180, 600)
-        paceTargetMinutes = NumberPicker(this).apply {
+        val pickerContext = android.view.ContextThemeWrapper(
+            this,
+            if (darkTheme) android.R.style.Theme_Material else android.R.style.Theme_Material_Light
+        )
+        paceTargetMinutes = NumberPicker(pickerContext).apply {
             minValue = 3
             maxValue = 10
             value = initialTarget / 60
             wrapSelectorWheel = false
             descendantFocusability = NumberPicker.FOCUS_BLOCK_DESCENDANTS
         }
-        paceTargetSeconds = NumberPicker(this).apply {
+        paceTargetSeconds = NumberPicker(pickerContext).apply {
             minValue = 0
             maxValue = 59
             value = initialTarget % 60
