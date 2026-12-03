@@ -22,6 +22,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.CheckBox
+import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.NumberPicker
@@ -365,6 +366,8 @@ class MainActivity : Activity() {
             descendantFocusability = NumberPicker.FOCUS_BLOCK_DESCENDANTS
         }
         paceTargetSeconds.maxValue = if (paceTargetMinutes.value == 10) 0 else 59
+        styleNumberPicker(paceTargetMinutes)
+        styleNumberPicker(paceTargetSeconds)
         paceTargetMinutes.setOnValueChangedListener { _, _, value ->
             paceTargetSeconds.maxValue = if (value == 10) 0 else 59
             if (value == 10) paceTargetSeconds.value = 0
@@ -640,6 +643,12 @@ class MainActivity : Activity() {
         isChecked = prefs.getBoolean(key, true)
         setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean(key, checked).apply()
+        }
+    }
+
+    private fun styleNumberPicker(picker: NumberPicker) {
+        for (i in 0 until picker.childCount) {
+            (picker.getChildAt(i) as? EditText)?.setTextColor(primaryText)
         }
     }
 
