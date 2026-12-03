@@ -843,7 +843,7 @@ class MainActivity : Activity() {
         announceSplit.isEnabled = !running
         for (i in 0 until announcementOrderContainer.childCount) {
             val row = announcementOrderContainer.getChildAt(i) as? LinearLayout ?: continue
-            val check = row.getChildAt(0)
+            val check = row.getChildAt(0) as? CheckBox ?: continue
             val handle = row.getChildAt(1)
             check.isEnabled = !running
             check.setTextColor(if (running) mutedText else primaryText)
