@@ -292,6 +292,10 @@ class MainActivity : Activity() {
             wrapSelectorWheel = false
             descendantFocusability = NumberPicker.FOCUS_BLOCK_DESCENDANTS
         }
+        paceTargetSeconds.maxValue = if (paceTargetMinutes.value == 10) 0 else 59
+        paceTargetMinutes.setOnValueChangedListener { _, _, value ->
+            paceTargetSeconds.maxValue = if (value == 10) 0 else 59
+        }
         paceTargetUnit = label(paceUnit(), 14f, secondaryText)
         val pacePickers = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
