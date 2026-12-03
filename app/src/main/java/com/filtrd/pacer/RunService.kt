@@ -322,18 +322,19 @@ class RunService : Service(), LocationListener {
     }
 
     private fun checkAnnouncements() {
-        val elapsed = elapsed()
-        var announce = false
-        if (timeInterval > 0 && elapsed >= nextTime) {
-            announce = true
-            while (elapsed >= nextTime) nextTime += timeInterval
-        }
-        if (distanceInterval > 0 && distance >= nextDistance) {
-            announce = true
-            while (distance >= nextDistance) nextDistance += distanceInterval
-        }
-        if (announce || pendingSplitAnnouncements.isNotEmpty()) speakUpdate()
+        val (timeDue, nextTimeValue) = advanceInterval(elapsed().toDouble(), timeInterval.toDouble(), nextTime.toDouble())
+        nextTime = nextTimeValue.toLong()
+        val (distanceDue, nextDistanceValue) = advanceInterval(distance, distanceInterval, nextDistance)
+        nextDistance = nextDistanceValue
+        if (timeDue || distanceDue || pendingSplitAnnouncements.isNotEmpty()) speakUpdate()
         checkPaceTarget()
+    }
+
+    private fun advanceInterval(current: Double, interval: Double, next: Double): Pair<Boolean, Double> {
+        if (interval <= 0.0 || current < next) return false to next
+        var following = next
+        while (current >= following) following += interval
+        return true to following
     }
 
     private fun checkSplit(previousDistance: Double, segmentMetres: Float, previousElapsed: Long, currentElapsed: Long) {
