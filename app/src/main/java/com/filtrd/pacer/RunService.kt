@@ -249,8 +249,16 @@ class RunService : Service(), LocationListener {
         if (location.hasAccuracy() && location.accuracy > 30f) return
         val previous = lastLocation
         if (previous != null && location.elapsedRealtimeNanos <= previous.elapsedRealtimeNanos) return
+        val speed = locationSpeed(location, previous)
         val currentElapsed = elapsed()
-        val speed = if (location.hasSpeed() && location.speed.isFinite() && location.speed >= 0f) {
+        if (updateMovementState(location, speed, currentElapsed) || !running) return
+        trackDistance(location, previous, currentElapsed)
+        checkAnnouncements()
+        updateDisplay()
+    }
+
+    private fun locationSpeed(location: Location, previous: Location?): Float =
+        if (location.hasSpeed() && location.speed.isFinite() && location.speed >= 0f) {
             location.speed
         } else {
             previous?.let {
@@ -258,24 +266,30 @@ class RunService : Service(), LocationListener {
                 if (seconds > 0f) it.distanceTo(location) / seconds else 0f
             } ?: 0f
         }
+
+    private fun updateMovementState(location: Location, speed: Float, currentElapsed: Long): Boolean {
         if (autoPaused) {
             if (speed >= 1.2f) resumeAutomatically(location)
             else {
                 lastLocation = location
                 lastLocationElapsed = currentElapsed
             }
-            return
+            return true
         }
-        if (!running) return
+        if (!running) return true
         if (detectStopping && speed < 0.8f) {
             if (stationarySince == 0L) stationarySince = SystemClock.elapsedRealtime()
             if (SystemClock.elapsedRealtime() - stationarySince >= 5000L) {
                 pauseAutomatically()
                 lastLocation = location
                 lastLocationElapsed = currentElapsed
-                return
+                return true
             }
         } else stationarySince = 0L
+        return false
+    }
+
+    private fun trackDistance(location: Location, previous: Location?, currentElapsed: Long) {
         val previousDistance = distance
         var segmentMetres = 0f
         if (previous != null) {
@@ -289,8 +303,6 @@ class RunService : Service(), LocationListener {
         lastLocation = location
         lastLocationElapsed = currentElapsed
         checkSplit(previousDistance, segmentMetres, previousElapsed, currentElapsed)
-        checkAnnouncements()
-        updateDisplay()
     }
 
     private fun pauseAutomatically() {
@@ -503,6 +515,8 @@ class RunService : Service(), LocationListener {
 
     override fun onDestroy() {
         finishRun()
+        handler.removeCallbacks(ticker)
+        locationManager.removeUpdates(this)
         tts?.stop()
         abandonAudioFocus()
         tts?.shutdown()
