@@ -30,6 +30,15 @@ class RunService : Service(), LocationListener {
         val paceSeconds: Double
     )
 
+    private data class DisplayUpdate(
+        val time: String,
+        val elapsed: String,
+        val paused: String,
+        val distance: String,
+        val pace: String,
+        val splits: List<String>
+    )
+
     private fun metrics(): RunMetrics {
         val elapsedMillis = elapsed()
         val distanceUnits = distance / distanceUnitMetres()
@@ -82,7 +91,7 @@ class RunService : Service(), LocationListener {
     private val pendingSplitAnnouncements = mutableListOf<String>()
     private var lastLocationElapsed = 0L
     private var lastNotificationStatus: String? = null
-    private var lastUpdateBroadcast: List<Any>? = null
+    private var lastUpdateBroadcast: DisplayUpdate? = null
     private val splitHistory = mutableListOf<String>()
     private var completedSplits = 0
 
@@ -334,19 +343,24 @@ class RunService : Service(), LocationListener {
     }
 
     private fun checkAnnouncements() {
-        val (timeDue, nextTimeValue) = advanceInterval(elapsed().toDouble(), timeInterval.toDouble(), nextTime.toDouble())
-        nextTime = nextTimeValue.toLong()
-        val (distanceDue, nextDistanceValue) = advanceInterval(distance, distanceInterval, nextDistance)
+        val (timeDue, nextTimeValue) = advanceTimeInterval(elapsed(), timeInterval, nextTime)
+        nextTime = nextTimeValue
+        val (distanceDue, nextDistanceValue) = advanceDistanceInterval(distance, distanceInterval, nextDistance)
         nextDistance = nextDistanceValue
         if (timeDue || distanceDue || pendingSplitAnnouncements.isNotEmpty()) speakUpdate()
         checkPaceTarget()
     }
 
-    private fun advanceInterval(current: Double, interval: Double, next: Double): Pair<Boolean, Double> {
+    private fun advanceTimeInterval(current: Long, interval: Long, next: Long): Pair<Boolean, Long> {
+        if (interval <= 0L || current < next) return false to next
+        val missed = (current - next) / interval + 1
+        return true to next + missed * interval
+    }
+
+    private fun advanceDistanceInterval(current: Double, interval: Double, next: Double): Pair<Boolean, Double> {
         if (interval <= 0.0 || current < next) return false to next
-        var following = next
-        while (current >= following) following += interval
-        return true to following
+        val missed = kotlin.math.floor((current - next) / interval) + 1.0
+        return true to next + missed * interval
     }
 
     private fun checkSplit(previousDistance: Double, segmentMetres: Float, previousElapsed: Long, currentElapsed: Long) {
@@ -449,7 +463,7 @@ class RunService : Service(), LocationListener {
         val pausedSeconds = ((elapsedTotal() - elapsed()) / 1000).coerceAtLeast(0)
         val pausedText = "%02d:%02d".format(pausedSeconds / 60, pausedSeconds % 60)
         val distanceText = "%.2f %s".format(Locale.US, measuredDistance, if (distanceMiles) "miles" else "km")
-        val update = listOf(timeText, elapsedText, pausedText, distanceText, paceText, splitHistory.toList())
+        val update = DisplayUpdate(timeText, elapsedText, pausedText, distanceText, paceText, splitHistory.toList())
         if (update != lastUpdateBroadcast) {
             sendBroadcast(Intent(ACTION_UPDATE).setPackage(packageName)
                 .putExtra("time", timeText).putExtra("elapsedTime", elapsedText)
