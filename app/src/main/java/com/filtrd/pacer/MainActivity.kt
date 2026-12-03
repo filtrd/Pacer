@@ -295,6 +295,7 @@ class MainActivity : Activity() {
         paceTargetSeconds.maxValue = if (paceTargetMinutes.value == 10) 0 else 59
         paceTargetMinutes.setOnValueChangedListener { _, _, value ->
             paceTargetSeconds.maxValue = if (value == 10) 0 else 59
+            if (value == 10) paceTargetSeconds.value = 0
         }
         paceTargetUnit = label(paceUnit(), 14f, secondaryText)
         val pacePickers = LinearLayout(this).apply {
