@@ -59,6 +59,7 @@ class MainActivity : Activity() {
     private lateinit var paceTargetEnabled: CheckBox
     private lateinit var detectStopping: CheckBox
     private lateinit var unitOptions: RadioGroup
+    private lateinit var themeOptions: RadioGroup
     private var distanceUnit = "km"
     private lateinit var timeSlider: SeekBar
     private lateinit var distanceSlider: SeekBar
@@ -232,7 +233,7 @@ class MainActivity : Activity() {
         }
         settingsContent.addView(settingsNotice)
         section(settingsContent, "Appearance")
-        val themeOptions = RadioGroup(this).apply {
+        themeOptions = RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
             val light = RadioButton(this@MainActivity).apply {
                 text = "Light theme"
@@ -851,8 +852,18 @@ class MainActivity : Activity() {
         }
         paceTargetMinutes.isEnabled = !running
         paceTargetSeconds.isEnabled = !running
+        themeOptions.isEnabled = !running
+        for (i in 0 until themeOptions.childCount) {
+            val choice = themeOptions.getChildAt(i) as? RadioButton ?: continue
+            choice.isEnabled = !running
+            choice.setTextColor(if (running) mutedText else primaryText)
+        }
         unitOptions.isEnabled = !running
-        for (i in 0 until unitOptions.childCount) unitOptions.getChildAt(i).isEnabled = !running
+        for (i in 0 until unitOptions.childCount) {
+            val choice = unitOptions.getChildAt(i) as? RadioButton ?: continue
+            choice.isEnabled = !running
+            choice.setTextColor(if (running) mutedText else primaryText)
+        }
         val hasStats = prefs.getBoolean("hasStats", false)
         splitSection.visibility = if (hasStats) View.VISIBLE else View.GONE
         stopButton.text = if (running || !hasStats) "Stop" else "Clear"
