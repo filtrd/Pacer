@@ -69,6 +69,7 @@ class RunService : Service(), LocationListener {
     private var lastSplitElapsed = 0L
     private val pendingSplitAnnouncements = mutableListOf<String>()
     private var lastLocationElapsed = 0L
+    private var lastNotificationStatus: String? = null
     private val splitHistory = mutableListOf<String>()
     private var completedSplits = 0
 
@@ -140,6 +141,7 @@ class RunService : Service(), LocationListener {
                 finishRun()
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(NOTIFICATION_ID)
+                lastNotificationStatus = null
                 stopSelf()
             }
         }
@@ -175,7 +177,7 @@ class RunService : Service(), LocationListener {
     private fun requestLocations() {
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return
         try {
-            locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this, Looper.getMainLooper())
+            locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2000L, 0f, this, Looper.getMainLooper())
         } catch (_: SecurityException) {
             stopSelf()
         }
@@ -423,10 +425,17 @@ class RunService : Service(), LocationListener {
             .putExtra("pausedTime", pausedText)
             .putExtra("distance", distanceText).putExtra("pace", paceText)
             .putStringArrayListExtra("splits", ArrayList(splitHistory)))
-        val status = if (paused) "Paused" else "$distanceText · $timeText"
+        val status = if (paused) "Paused" else "$distanceText · Running"
         val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-        if (running || paused) notificationManager.notify(NOTIFICATION_ID, notification(status))
-        else notificationManager.cancel(NOTIFICATION_ID)
+        if (running || paused) {
+            if (status != lastNotificationStatus) {
+                notificationManager.notify(NOTIFICATION_ID, notification(status))
+                lastNotificationStatus = status
+            }
+        } else {
+            notificationManager.cancel(NOTIFICATION_ID)
+            lastNotificationStatus = null
+        }
     }
 
     private fun saveState() {
