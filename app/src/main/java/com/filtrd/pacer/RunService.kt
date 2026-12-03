@@ -67,7 +67,8 @@ class RunService : Service(), LocationListener {
     private var nextDistance = 0.0
     private var nextSplitDistance = 0.0
     private var lastSplitElapsed = 0L
-    private var pendingSplitAnnouncement: String? = null
+    private val pendingSplitAnnouncements = mutableListOf<String>()
+    private var lastLocationElapsed = 0L
     private val splitHistory = mutableListOf<String>()
     private var completedSplits = 0
 
@@ -158,6 +159,7 @@ class RunService : Service(), LocationListener {
         completedSplits = 0
         lastPaceStatus = 0
         lastLocation = null
+        lastLocationElapsed = 0L
         stationarySince = 0L
         autoPaused = false
         running = true
@@ -197,6 +199,7 @@ class RunService : Service(), LocationListener {
         running = true
         paused = false
         lastLocation = null
+        lastLocationElapsed = elapsedBeforePause
         stationarySince = 0L
         autoPaused = false
         requestLocations()
@@ -226,15 +229,23 @@ class RunService : Service(), LocationListener {
 
     override fun onLocationChanged(location: Location) {
         if (location.hasAccuracy() && location.accuracy > 30f) return
-        val speed = if (location.hasSpeed()) location.speed else {
-            lastLocation?.let { previous ->
-                val seconds = (location.time - previous.time) / 1000f
-                if (seconds > 0f) previous.distanceTo(location) / seconds else 0f
+        val previous = lastLocation
+        if (previous != null && location.elapsedRealtimeNanos <= previous.elapsedRealtimeNanos) return
+        val currentElapsed = elapsed()
+        val speed = if (location.hasSpeed() && location.speed.isFinite() && location.speed >= 0f) {
+            location.speed
+        } else {
+            previous?.let {
+                val seconds = (location.elapsedRealtimeNanos - it.elapsedRealtimeNanos) / 1_000_000_000f
+                if (seconds > 0f) it.distanceTo(location) / seconds else 0f
             } ?: 0f
         }
         if (autoPaused) {
             if (speed >= 1.2f) resumeAutomatically(location)
-            else lastLocation = location
+            else {
+                lastLocation = location
+                lastLocationElapsed = currentElapsed
+            }
             return
         }
         if (!running) return
@@ -243,15 +254,23 @@ class RunService : Service(), LocationListener {
             if (SystemClock.elapsedRealtime() - stationarySince >= 5000L) {
                 pauseAutomatically()
                 lastLocation = location
+                lastLocationElapsed = currentElapsed
                 return
             }
         } else stationarySince = 0L
-        lastLocation?.let { previous ->
+        val previousDistance = distance
+        var segmentMetres = 0f
+        if (previous != null) {
             val metres = previous.distanceTo(location)
-            if (metres in 0f..100f) distance += metres
+            if (metres in 0f..100f) {
+                distance += metres
+                segmentMetres = metres
+            }
         }
+        val previousElapsed = lastLocationElapsed
         lastLocation = location
-        checkSplit()
+        lastLocationElapsed = currentElapsed
+        checkSplit(previousDistance, segmentMetres, previousElapsed, currentElapsed)
         checkAnnouncements()
         updateDisplay()
     }
@@ -277,6 +296,7 @@ class RunService : Service(), LocationListener {
         autoPaused = false
         stationarySince = 0L
         lastLocation = location
+        lastLocationElapsed = elapsedBeforePause
         saveState()
         announceState()
         speakStatus("Run resumed.")
@@ -294,21 +314,25 @@ class RunService : Service(), LocationListener {
             announce = true
             while (distance >= nextDistance) nextDistance += distanceInterval
         }
-        if (announce || pendingSplitAnnouncement != null) speakUpdate()
+        if (announce || pendingSplitAnnouncements.isNotEmpty()) speakUpdate()
         checkPaceTarget()
     }
 
-    private fun checkSplit() {
-        if (!announceSplit || distance < nextSplitDistance) return
+    private fun checkSplit(previousDistance: Double, segmentMetres: Float, previousElapsed: Long, currentElapsed: Long) {
+        if (segmentMetres <= 0f || distance < nextSplitDistance) return
         val unit = if (distanceMiles) "mile" else "kilometre"
         while (distance >= nextSplitDistance) {
-            val splitSeconds = ((elapsed() - lastSplitElapsed) / 1000).coerceAtLeast(0)
+            val fraction = ((nextSplitDistance - previousDistance) / segmentMetres).coerceIn(0.0, 1.0)
+            val crossingElapsed = previousElapsed + ((currentElapsed - previousElapsed) * fraction).toLong()
+            val splitSeconds = ((crossingElapsed - lastSplitElapsed) / 1000).coerceAtLeast(0)
             completedSplits++
             val splitTime = "%02d:%02d".format(Locale.US, splitSeconds / 60, splitSeconds % 60)
             val splitLabel = if (distanceMiles) "mile" else "km"
             splitHistory.add("$completedSplits $splitLabel  ·  $splitTime")
-            pendingSplitAnnouncement = "Last $unit: ${splitSeconds / 60} minutes ${splitSeconds % 60} seconds"
-            lastSplitElapsed = elapsed()
+            if (announceSplit) {
+                pendingSplitAnnouncements.add("Last $unit: ${splitSeconds / 60} minutes ${splitSeconds % 60} seconds")
+            }
+            lastSplitElapsed = crossingElapsed
             nextSplitDistance += distanceUnitMetres()
         }
     }
@@ -357,7 +381,7 @@ class RunService : Service(), LocationListener {
         val parts = mutableListOf<String>()
         val announcements = mapOf(
             "time" to if (announceTime) "Time: " + (seconds / 60) + " minutes " + (seconds % 60) + " seconds" else null,
-            "split" to pendingSplitAnnouncement,
+            "split" to pendingSplitAnnouncements.takeIf { it.isNotEmpty() }?.joinToString(". "),
             "distance" to if (announceDistance) "Distance: " + "%.2f".format(Locale.US, measuredDistance) + if (distanceMiles) " miles" else " kilometres" else null,
             "pace" to if (announcePace) {
                 if (pace > 0) "Average pace: " + pace.toInt() + " minutes " +
@@ -370,7 +394,7 @@ class RunService : Service(), LocationListener {
             audioManager.requestAudioFocus(audioFocusRequest)
             tts?.speak(parts.joinToString(". ") + ".",
                 TextToSpeech.QUEUE_FLUSH, null, "pacer_update")
-            pendingSplitAnnouncement = null
+            pendingSplitAnnouncements.clear()
         }
     }
 
