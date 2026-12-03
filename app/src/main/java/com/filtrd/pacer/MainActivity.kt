@@ -301,7 +301,9 @@ class MainActivity : Activity() {
         paceTargetMinutes.setOnValueChangedListener { _, _, value ->
             paceTargetSeconds.maxValue = if (value == 10) 0 else 59
             if (value == 10) paceTargetSeconds.value = 0
+            savePaceTarget()
         }
+        paceTargetSeconds.setOnValueChangedListener { _, _, _ -> savePaceTarget() }
         paceTargetUnit = label(paceUnit(), 14f, secondaryText)
         val pacePickers = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -377,8 +379,13 @@ class MainActivity : Activity() {
             max = 29
             progress = initialSeconds / 30 - 1
         }
-        timeSlider.setOnSeekBarChangeListener(sliderListener { step ->
-            timeValue.text = formatTimeInterval(step * 30)
+        timeSlider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                timeValue.text = formatTimeInterval((progress + 1) * 30)
+                if (fromUser) prefs.edit().putString("timeInterval", formatInterval((progress + 1) * 30)).apply()
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
         })
         settingsContent.addView(sliderRow(timeEnabled, timeSlider, timeValue).also(::addSectionSpacing))
         timeEnabled.setOnCheckedChangeListener { _, checked ->
@@ -402,8 +409,14 @@ class MainActivity : Activity() {
             max = 19
             progress = (initialDistance * 2).toInt() - 1
         }
-        distanceSlider.setOnSeekBarChangeListener(sliderListener { value ->
-            distanceValue.text = formatDistanceInterval(value / 2f)
+        distanceSlider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                val value = (progress + 1) / 2f
+                distanceValue.text = formatDistanceInterval(value)
+                if (fromUser) prefs.edit().putString("distanceInterval", value.toString()).apply()
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
         })
         settingsContent.addView(sliderRow(distanceEnabled, distanceSlider, distanceValue).also(::addSectionSpacing))
         distanceEnabled.setOnCheckedChangeListener { _, checked ->
@@ -539,6 +552,7 @@ class MainActivity : Activity() {
             var dragStartY = 0f
             var dragging = false
             handle.setOnLongClickListener {
+                if (!handle.isEnabled) return@setOnLongClickListener false
                 handle.parent?.requestDisallowInterceptTouchEvent(true)
                 dragging = true
                 row.alpha = 0.65f
@@ -548,6 +562,7 @@ class MainActivity : Activity() {
             handle.setOnTouchListener { _, event ->
                 when (event.action) {
                     MotionEvent.ACTION_DOWN -> {
+                        if (!handle.isEnabled) return@setOnTouchListener false
                         dragStartY = event.rawY
                         handle.parent?.requestDisallowInterceptTouchEvent(true)
                         false
@@ -626,6 +641,15 @@ class MainActivity : Activity() {
         setTextColor(primaryText)
         styleChoice(this)
         isChecked = prefs.getBoolean(key, true)
+        setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean(key, checked).apply()
+        }
+    }
+
+    private fun savePaceTarget() {
+        if (::paceTargetMinutes.isInitialized && ::paceTargetSeconds.isInitialized) {
+            prefs.edit().putInt("paceTargetSeconds", selectedPaceTargetSeconds()).apply()
+        }
     }
 
     private fun styleChoice(view: android.widget.CompoundButton) {
@@ -786,9 +810,11 @@ class MainActivity : Activity() {
         timeSlider.isEnabled = timeActive
         timeSlider.progressBackgroundTintList = android.content.res.ColorStateList.valueOf(if (timeActive) activeTrackColor else controlSurface)
         timeValue.isEnabled = timeActive
+        timeValue.setTextColor(if (timeActive) valueText else mutedText)
         distanceSlider.isEnabled = distanceActive
         distanceSlider.progressBackgroundTintList = android.content.res.ColorStateList.valueOf(if (distanceActive) activeTrackColor else controlSurface)
         distanceValue.isEnabled = distanceActive
+        distanceValue.setTextColor(if (distanceActive) valueText else mutedText)
     }
 
     private fun updateButtons(running: Boolean, paused: Boolean) {
@@ -803,6 +829,19 @@ class MainActivity : Activity() {
         updateIntervalControls(running)
         paceTargetEnabled.isEnabled = !running
         detectStopping.isEnabled = !running
+        announceTime.isEnabled = !running
+        announceDistance.isEnabled = !running
+        announcePace.isEnabled = !running
+        announceSplit.isEnabled = !running
+        for (i in 0 until announcementOrderContainer.childCount) {
+            val row = announcementOrderContainer.getChildAt(i) as? LinearLayout ?: continue
+            val check = row.getChildAt(0)
+            val handle = row.getChildAt(1)
+            check.isEnabled = !running
+            check.setTextColor(if (running) mutedText else primaryText)
+            handle.isEnabled = !running
+            (handle as? TextView)?.setTextColor(if (running) mutedText else secondaryText)
+        }
         paceTargetMinutes.isEnabled = !running
         paceTargetSeconds.isEnabled = !running
         unitOptions.isEnabled = !running
