@@ -430,7 +430,7 @@ class RunService : Service(), LocationListener {
         val measuredDistance = runMetrics.distanceUnits
         val paceSeconds = runMetrics.paceSeconds.toInt()
         val paceUnit = if (distanceMiles) "mile" else "km"
-        val paceText = if (pace > 0) "%02d:%02d /%s".format(paceSeconds / 60, paceSeconds % 60, paceUnit) else "--:-- /$paceUnit"
+        val paceText = if (runMetrics.paceSeconds > 0) "%02d:%02d /%s".format(paceSeconds / 60, paceSeconds % 60, paceUnit) else "--:-- /$paceUnit"
         val timeText = "%02d:%02d".format(seconds / 60, seconds % 60)
         val totalSeconds = elapsedTotal() / 1000
         val elapsedText = "%02d:%02d".format(totalSeconds / 60, totalSeconds % 60)
