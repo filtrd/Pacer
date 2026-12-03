@@ -323,6 +323,9 @@ class MainActivity : Activity() {
             setTextColor(primaryText)
             styleChoice(this)
             isChecked = prefs.getBoolean("detectStopping", true)
+            setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean("detectStopping", checked).apply()
+            }
         }
         settingsContent.addView(detectStopping)
         addSectionSpacing(detectStopping)
@@ -825,10 +828,14 @@ class MainActivity : Activity() {
             else -> "Start"
         }
         timeEnabled.isEnabled = !running
+        timeEnabled.setTextColor(if (running) mutedText else primaryText)
         distanceEnabled.isEnabled = !running
+        distanceEnabled.setTextColor(if (running) mutedText else primaryText)
         updateIntervalControls(running)
         paceTargetEnabled.isEnabled = !running
+        paceTargetEnabled.setTextColor(if (running) mutedText else primaryText)
         detectStopping.isEnabled = !running
+        detectStopping.setTextColor(if (running) mutedText else primaryText)
         announceTime.isEnabled = !running
         announceDistance.isEnabled = !running
         announcePace.isEnabled = !running
