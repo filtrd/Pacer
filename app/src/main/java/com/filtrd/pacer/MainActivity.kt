@@ -254,7 +254,6 @@ class MainActivity : Activity() {
         }
         runContent.addView(stats)
         runContent.addView(space(12))
-        buildSettingsScreen()
 
 
         startButton = button("Start")
