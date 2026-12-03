@@ -518,19 +518,6 @@ class MainActivity : Activity() {
         settingsPanel.visibility = if (show) View.VISIBLE else View.GONE
         pageButton.setImageResource(if (show) R.drawable.ic_back else R.drawable.ic_settings)
         pageButton.contentDescription = if (show) "Back to run" else "Settings"
-        if (!show) {
-            prefs.edit()
-                .putInt("paceTargetSeconds", selectedPaceTargetSeconds())
-                .putString("timeInterval", formatInterval((timeSlider.progress + 1) * 30))
-                .putString("distanceInterval", ((distanceSlider.progress + 1) / 2f).toString())
-                .putBoolean("announceTime", announceTime.isChecked)
-                .putBoolean("announceDistance", announceDistance.isChecked)
-                .putBoolean("announcePace", announcePace.isChecked)
-                .putBoolean("announceSplit", announceSplit.isChecked)
-                .putString("announcementOrder", announcementOrder.joinToString(","))
-                .putBoolean("paceTargetEnabled", paceTargetEnabled.isChecked)
-                .apply()
-        }
     }
 
     private fun announcementCheck(key: String) = when (key) {
