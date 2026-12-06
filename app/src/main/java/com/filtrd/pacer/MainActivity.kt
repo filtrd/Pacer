@@ -150,10 +150,6 @@ class MainActivity : Activity() {
             addView(LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 addView(label("Pacer", 30f, primaryText))
-                addView(label("LETS RUN", 12f, secondaryText).apply {
-                    letterSpacing = 0.18f
-                    setPadding(0, dp(2), 0, dp(28))
-                })
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             pageButton = ImageButton(this@MainActivity).apply {
                 setImageResource(R.drawable.ic_settings)
@@ -200,7 +196,13 @@ class MainActivity : Activity() {
     }
 
     private fun buildRunScreen() {
-        runContent.gravity = Gravity.CENTER
+        runContent.addView(label("LETS RUN", 12f, secondaryText).apply {
+            letterSpacing = 0.18f
+            setPadding(0, dp(2), 0, dp(28))
+        })
+        runContent.addView(View(this), LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
         startButton = button("Start").apply {
             background = oval(accentColor)
             layoutParams = LinearLayout.LayoutParams(dp(180), dp(180))
@@ -210,6 +212,9 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(dp(150), dp(64))
         }
         runContent.addView(startButton)
+        runContent.addView(View(this), LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
     }
 
     private fun buildSettingsScreen() {
