@@ -161,7 +161,7 @@ class MainActivity : Activity() {
             }
             addView(pageButton, LinearLayout.LayoutParams(dp(48), dp(48)))
         })
-        runContent = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        runContent = android.widget.FrameLayout(this)
         settingsPanel = ScrollView(this).apply {
             visibility = View.GONE
             isFillViewport = true
@@ -199,22 +199,20 @@ class MainActivity : Activity() {
         runContent.addView(label("LETS RUN", 12f, secondaryText).apply {
             letterSpacing = 0.18f
             setPadding(0, dp(2), 0, dp(28))
-        })
-        runContent.addView(View(this), LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+        }, android.widget.FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.TOP or Gravity.START
         ))
         startButton = button("Start").apply {
             background = oval(accentColor)
-            layoutParams = LinearLayout.LayoutParams(dp(180), dp(180))
+            layoutParams = android.widget.FrameLayout.LayoutParams(dp(180), dp(180), Gravity.CENTER)
         }
         stopButton = button("End Run").apply {
             visibility = View.INVISIBLE
             layoutParams = LinearLayout.LayoutParams(dp(150), dp(64))
         }
         runContent.addView(startButton)
-        runContent.addView(View(this), LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
-        ))
     }
 
     private fun buildSettingsScreen() {
