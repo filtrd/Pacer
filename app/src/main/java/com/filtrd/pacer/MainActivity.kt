@@ -325,7 +325,7 @@ class MainActivity : Activity() {
         announceTime = option("Time", "announceTime")
         announceDistance = option("Distance", "announceDistance")
         announcePace = option("Avg pace", "announcePace")
-        announceSplit = option("Last km/mile", "announceSplit")
+        announceSplit = option(if (distanceUnit == "miles") "Last mile" else "Last kilometre", "announceSplit")
         announcementOrder = (prefs.getString("announcementOrder", null)
             ?.split(",") ?: listOf("time", "split", "distance", "pace"))
             .filter { it in listOf("time", "split", "distance", "pace") }
@@ -540,6 +540,7 @@ class MainActivity : Activity() {
     private fun updateUnitLabels() {
         distanceValue.text = formatDistanceInterval((distanceSlider.progress + 1) / 2f)
         paceTargetUnit.text = paceUnit()
+        announceSplit.text = if (distanceUnit == "miles") "Last mile" else "Last kilometre"
     }
 
     private fun formatInterval(seconds: Int): String =
