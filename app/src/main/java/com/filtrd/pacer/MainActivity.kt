@@ -66,7 +66,7 @@ class MainActivity : Activity() {
     private lateinit var detectStopping: CheckBox
     private lateinit var unitOptions: RadioGroup
     private lateinit var themeOptions: RadioGroup
-    private lateinit var accentOptions: RadioGroup
+    private lateinit var accentOptions: LinearLayout
     private var distanceUnit = "km"
     private lateinit var timeSlider: SeekBar
     private lateinit var distanceSlider: SeekBar
@@ -248,40 +248,44 @@ class MainActivity : Activity() {
         }
         settingsContent.addView(themeOptions)
         val accentNames = linkedMapOf(
-            "terracotta" to "Terracotta",
-            "blue" to "Blue",
-            "green" to "Green",
-            "purple" to "Purple",
-            "teal" to "Teal",
-            "rose" to "Rose"
+            "terracotta" to ("Terracotta" to Color.rgb(163, 101, 80)),
+            "blue" to ("Blue" to Color.rgb(76, 120, 168)),
+            "green" to ("Green" to Color.rgb(91, 133, 91)),
+            "purple" to ("Purple" to Color.rgb(135, 105, 170)),
+            "teal" to ("Teal" to Color.rgb(55, 137, 135)),
+            "rose" to ("Rose" to Color.rgb(184, 105, 120))
         )
         val selectedAccent = prefs.getString("accentColor", "terracotta") ?: "terracotta"
-        accentOptions = RadioGroup(this).apply {
-            orientation = RadioGroup.VERTICAL
-            accentNames.forEach { (key, name) ->
-                val choice = RadioButton(this@MainActivity).apply {
-                    text = name
-                    setTextColor(primaryText)
-                    id = View.generateViewId()
-                    tag = key
-                    styleChoice(this)
+        accentOptions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            accentNames.forEach { (key, option) ->
+                val (name, color) = option
+                val swatch = View(this@MainActivity).apply {
+                    contentDescription = name
+                    isClickable = true
+                    isFocusable = true
+                    isSelected = key == selectedAccent
+                    background = GradientDrawable().apply {
+                        setColor(color)
+                        cornerRadius = dp(8).toFloat()
+                        setStroke(dp(if (key == selectedAccent) 3 else 1),
+                            if (key == selectedAccent) primaryText else secondaryText)
+                    }
+                    setOnClickListener {
+                        if (key != prefs.getString("accentColor", "terracotta")) {
+                            prefs.edit().putString("accentColor", key).apply()
+                            recreate()
+                        }
+                    }
                 }
-                addView(choice)
-                if (key == selectedAccent) check(choice.id)
-            }
-            setOnCheckedChangeListener { group, checkedId ->
-                val selected = (0 until group.childCount)
-                    .mapNotNull { group.getChildAt(it) as? RadioButton }
-                    .firstOrNull { it.id == checkedId }
-                    ?.tag as? String ?: return@setOnCheckedChangeListener
-                if (selected != prefs.getString("accentColor", "terracotta")) {
-                    prefs.edit().putString("accentColor", selected).apply()
-                    recreate()
-                }
+                addView(swatch, LinearLayout.LayoutParams(dp(36), dp(36)).apply {
+                    marginEnd = dp(12)
+                })
             }
         }
         settingsContent.addView(label("Accent colour", 14f, secondaryText).apply {
-            setPadding(0, dp(12), 0, dp(2))
+            setPadding(0, dp(12), 0, dp(8))
         })
         settingsContent.addView(accentOptions)
         addSectionSpacing(accentOptions)
@@ -834,9 +838,7 @@ class MainActivity : Activity() {
         }
         accentOptions.isEnabled = !running
         for (i in 0 until accentOptions.childCount) {
-            val choice = accentOptions.getChildAt(i) as? RadioButton ?: continue
-            choice.isEnabled = !running
-            choice.setTextColor(if (running) mutedText else primaryText)
+            accentOptions.getChildAt(i).isEnabled = !running
         }
         unitOptions.isEnabled = !running
         for (i in 0 until unitOptions.childCount) {
