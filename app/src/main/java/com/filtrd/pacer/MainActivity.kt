@@ -208,7 +208,7 @@ class MainActivity : Activity() {
             setPadding(0, 0, 0, dp(16))
         }
         settingsContent.addView(settingsNotice)
-        section(settingsContent, "Appearance")
+        section(settingsContent, "Appearance", "Choose between the light and dark app themes.")
         themeOptions = RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
             val light = RadioButton(this@MainActivity).apply {
@@ -236,7 +236,7 @@ class MainActivity : Activity() {
         }
         settingsContent.addView(themeOptions)
         addSectionSpacing(themeOptions)
-        section(settingsContent, "Distance Units")
+        section(settingsContent, "Distance Units", "Choose whether distances and pace are measured per kilometre or mile.")
         distanceUnit = prefs.getString("distanceUnit", "km") ?: "km"
         unitOptions = RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
@@ -255,7 +255,7 @@ class MainActivity : Activity() {
         }
         settingsContent.addView(unitOptions)
         addSectionSpacing(unitOptions)
-        section(settingsContent, "Pace")
+        section(settingsContent, "Pace", "Set your target pace. Enable Pace time under Announcements to hear when your average pace moves away from this target.")
         val initialTarget = prefs.getInt("paceTargetSeconds", 330).coerceIn(180, 600)
         val pickerContext = android.view.ContextThemeWrapper(
             this,
@@ -298,7 +298,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             addView(pacePickers)
         }.also(::addSectionSpacing))
-        section(settingsContent, "Run Detection")
+        section(settingsContent, "Run Detection", "When enabled, Pacer automatically pauses when you stop and resumes when you start moving again.")
         detectStopping = CheckBox(this).apply {
             text = "Automatically pause when stopped"
             setTextColor(primaryText)
@@ -310,7 +310,7 @@ class MainActivity : Activity() {
         }
         settingsContent.addView(detectStopping)
         addSectionSpacing(detectStopping)
-        section(settingsContent, "Announcements")
+        section(settingsContent, "Announcements", "Choose which run details are spoken. Drag the handle to change their announcement order.")
         paceTargetEnabled = option("Pace time", "paceTargetEnabled")
         settingsContent.addView(paceTargetEnabled.also(::addSectionSpacing))
         settingsContent.addView(View(this).apply {
@@ -339,7 +339,7 @@ class MainActivity : Activity() {
         renderAnnouncementOrder()
         settingsContent.addView(announcementOrderContainer)
         addSectionSpacing(announcementOrderContainer)
-        section(settingsContent, "Announcements Intervals")
+        section(settingsContent, "Announcements Intervals", "Choose how often updates are spoken. Time and distance intervals can be used separately or together.")
 
         timeEnabled = CheckBox(this).apply {
             text = "Time interval"
@@ -419,16 +419,37 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun section(root: LinearLayout, title: String) {
-        root.addView(label(title.uppercase(java.util.Locale.ROOT), 12f, valueText).apply {
-            letterSpacing = 0.08f
-            setPadding(dp(14), dp(12), dp(14), dp(12))
+    private fun section(root: LinearLayout, title: String, description: String) {
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), dp(4), dp(6), dp(4))
             background = rounded(controlSurface, 12)
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
                 topMargin = dp(10)
                 bottomMargin = dp(10)
             }
-        })
+        }
+        header.addView(label(title.uppercase(java.util.Locale.ROOT), 12f, valueText).apply {
+            letterSpacing = 0.08f
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        header.addView(label("ⓘ", 20f, secondaryText).apply {
+            gravity = Gravity.CENTER
+            contentDescription = "About $title"
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle(title)
+                    .setMessage(description)
+                    .setPositiveButton("OK", null)
+                    .show()
+            }
+        }, LinearLayout.LayoutParams(dp(40), dp(40)))
+        root.addView(header)
     }
 
     private fun showSettings(show: Boolean) {
