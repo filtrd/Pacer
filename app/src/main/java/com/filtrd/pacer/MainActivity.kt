@@ -158,7 +158,7 @@ class MainActivity : Activity() {
         root.addView(settingsPanel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         buildRunScreen()
         buildSettingsScreen()
-        root.addView(stopButton, LinearLayout.LayoutParams(dp(240), dp(64)).apply {
+        root.addView(stopButton, LinearLayout.LayoutParams(dp(150), dp(64)).apply {
             gravity = Gravity.CENTER_HORIZONTAL
             bottomMargin = dp(8)
         })
@@ -191,7 +191,7 @@ class MainActivity : Activity() {
         }
         stopButton = button("End Run").apply {
             visibility = View.INVISIBLE
-            layoutParams = LinearLayout.LayoutParams(dp(240), dp(64))
+            layoutParams = LinearLayout.LayoutParams(dp(150), dp(64))
         }
         runContent.addView(startButton)
     }
