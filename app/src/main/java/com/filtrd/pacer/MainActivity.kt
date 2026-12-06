@@ -76,6 +76,7 @@ class MainActivity : Activity() {
     private lateinit var distanceValue: TextView
     private lateinit var paceTargetUnit: TextView
     private lateinit var startButton: Button
+    private lateinit var runPrompt: TextView
     private lateinit var stopButton: Button
     private lateinit var receiver: BroadcastReceiver
     private lateinit var runContent: android.widget.FrameLayout
@@ -204,6 +205,16 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.WRAP_CONTENT,
             Gravity.TOP or Gravity.START
         ))
+        runPrompt = label("Ready?", 15f, secondaryText).apply {
+            gravity = Gravity.CENTER
+            layoutParams = android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            )
+            translationY = -dp(120).toFloat()
+        }
+        runContent.addView(runPrompt)
         startButton = button("Start").apply {
             background = oval(accentColor)
             layoutParams = android.widget.FrameLayout.LayoutParams(dp(180), dp(180), Gravity.CENTER)
@@ -816,6 +827,7 @@ class MainActivity : Activity() {
             running && paused -> "Resume"
             else -> "Start"
         }
+        runPrompt.text = if (running) "Just run" else "Ready?"
         timeEnabled.isEnabled = !running
         timeEnabled.setTextColor(if (running) mutedText else primaryText)
         distanceEnabled.isEnabled = !running
