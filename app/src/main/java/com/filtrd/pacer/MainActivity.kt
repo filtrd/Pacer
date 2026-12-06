@@ -190,7 +190,7 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(dp(180), dp(180))
         }
         stopButton = button("End Run").apply {
-            visibility = View.GONE
+            visibility = View.INVISIBLE
             layoutParams = LinearLayout.LayoutParams(dp(240), dp(64))
         }
         runContent.addView(startButton)
@@ -461,7 +461,7 @@ class MainActivity : Activity() {
         settingsPanel.visibility = if (show) View.VISIBLE else View.GONE
         pageButton.setImageResource(if (show) R.drawable.ic_back else R.drawable.ic_settings)
         pageButton.contentDescription = if (show) "Back to run" else "Settings"
-        stopButton.visibility = if (show || !prefs.getBoolean("running", false)) View.GONE else View.VISIBLE
+        stopButton.visibility = if (show || !prefs.getBoolean("running", false)) View.INVISIBLE else View.VISIBLE
     }
 
     private fun announcementCheck(key: String) = when (key) {
@@ -794,7 +794,7 @@ class MainActivity : Activity() {
         }
         stopButton.text = "End Run"
         stopButton.isEnabled = running
-        stopButton.visibility = if (running && !showingSettings) View.VISIBLE else View.GONE
+        stopButton.visibility = if (running && !showingSettings) View.VISIBLE else View.INVISIBLE
     }
 
     private fun button(value: String) = Button(this).apply {
