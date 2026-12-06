@@ -158,7 +158,10 @@ class MainActivity : Activity() {
         root.addView(settingsPanel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         buildRunScreen()
         buildSettingsScreen()
-
+        root.addView(stopButton, LinearLayout.LayoutParams(dp(240), dp(64)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            bottomMargin = dp(8)
+        })
 
         startButton.setOnClickListener {
             if (prefs.getBoolean("running", false)) {
@@ -183,14 +186,14 @@ class MainActivity : Activity() {
     private fun buildRunScreen() {
         runContent.gravity = Gravity.CENTER
         startButton = button("Start").apply {
-            layoutParams = LinearLayout.LayoutParams(dp(240), dp(80)).apply { bottomMargin = dp(12) }
+            background = oval(accentColor)
+            layoutParams = LinearLayout.LayoutParams(dp(180), dp(180))
         }
         stopButton = button("End Run").apply {
             visibility = View.GONE
-            layoutParams = LinearLayout.LayoutParams(dp(240), dp(80))
+            layoutParams = LinearLayout.LayoutParams(dp(240), dp(64))
         }
         runContent.addView(startButton)
-        runContent.addView(stopButton)
     }
 
     private fun buildSettingsScreen() {
@@ -458,6 +461,7 @@ class MainActivity : Activity() {
         settingsPanel.visibility = if (show) View.VISIBLE else View.GONE
         pageButton.setImageResource(if (show) R.drawable.ic_back else R.drawable.ic_settings)
         pageButton.contentDescription = if (show) "Back to run" else "Settings"
+        stopButton.visibility = if (show || !prefs.getBoolean("running", false)) View.GONE else View.VISIBLE
     }
 
     private fun announcementCheck(key: String) = when (key) {
@@ -790,7 +794,7 @@ class MainActivity : Activity() {
         }
         stopButton.text = "End Run"
         stopButton.isEnabled = running
-        stopButton.visibility = if (running) View.VISIBLE else View.GONE
+        stopButton.visibility = if (running && !showingSettings) View.VISIBLE else View.GONE
     }
 
     private fun button(value: String) = Button(this).apply {
@@ -818,6 +822,11 @@ class MainActivity : Activity() {
     private fun rounded(color: Int, radius: Int) = android.graphics.drawable.GradientDrawable().apply {
         setColor(color)
         cornerRadius = dp(radius).toFloat()
+    }
+
+    private fun oval(color: Int) = android.graphics.drawable.GradientDrawable().apply {
+        shape = android.graphics.drawable.GradientDrawable.OVAL
+        setColor(color)
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
