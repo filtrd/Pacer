@@ -63,8 +63,9 @@ class RunService : Service(), LocationListener {
     private lateinit var audioManager: AudioManager
     private lateinit var audioFocusRequest: AudioFocusRequest
     private var ttsReady = false
-    private val pendingStatusMessages = mutableListOf<String>()
+    private val pendingStatusMessages = mutableListOf<Pair<String, String>>()
     private var sessionActive = false
+    private var stopAfterEndAnnouncement = false
     private var running = false
     private var paused = false
     private var startTime = 0L
@@ -126,12 +127,18 @@ class RunService : Service(), LocationListener {
                 tts?.setAudioAttributes(speechAttributes)
                 tts?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) {}
-                    override fun onDone(utteranceId: String?) = abandonAudioFocus()
-                    override fun onError(utteranceId: String?) = abandonAudioFocus()
+                    override fun onDone(utteranceId: String?) {
+                        abandonAudioFocus()
+                        if (utteranceId == "pacer_run_ended" && stopAfterEndAnnouncement) stopSelf()
+                    }
+                    override fun onError(utteranceId: String?) {
+                        abandonAudioFocus()
+                        if (utteranceId == "pacer_run_ended" && stopAfterEndAnnouncement) stopSelf()
+                    }
                 })
-                pendingStatusMessages.toList().forEachIndexed { index, message ->
+                pendingStatusMessages.toList().forEachIndexed { index, (message, utteranceId) ->
                     audioManager.requestAudioFocus(audioFocusRequest)
-                    tts?.speak(message, if (index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, "pacer_status_$index")
+                    tts?.speak(message, if (index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, utteranceId)
                 }
                 pendingStatusMessages.clear()
             }
@@ -167,11 +174,12 @@ class RunService : Service(), LocationListener {
             ACTION_PAUSE -> pauseRun()
             ACTION_RESUME -> resumeRun()
             ACTION_STOP -> {
+                stopAfterEndAnnouncement = true
                 finishRun()
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(NOTIFICATION_ID)
                 lastNotificationStatus = null
-                stopSelf()
+                if (!ttsReady && pendingStatusMessages.none { it.second == "pacer_run_ended" }) stopSelf()
             }
         }
         return START_NOT_STICKY
@@ -258,7 +266,7 @@ class RunService : Service(), LocationListener {
         updateDisplay()
         if (sessionActive) {
             sessionActive = false
-            speakStatus("Run ended.")
+            speakStatus("Run ended.", "pacer_run_ended")
         }
     }
 
@@ -424,13 +432,13 @@ class RunService : Service(), LocationListener {
         lastPaceStatus = status
     }
 
-    private fun speakStatus(message: String) {
+    private fun speakStatus(message: String, utteranceId: String = "pacer_status") {
         if (!ttsReady) {
-            pendingStatusMessages.add(message)
+            pendingStatusMessages.add(message to utteranceId)
             return
         }
         audioManager.requestAudioFocus(audioFocusRequest)
-        tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "pacer_status")
+        tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
     }
 
     private fun speakUpdate() {
@@ -543,6 +551,7 @@ class RunService : Service(), LocationListener {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        sessionActive = false
         finishRun()
         handler.removeCallbacks(ticker)
         locationManager.removeUpdates(this)
