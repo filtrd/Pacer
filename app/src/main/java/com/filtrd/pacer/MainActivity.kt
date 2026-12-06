@@ -154,7 +154,7 @@ class MainActivity : Activity() {
             visibility = View.GONE
             isFillViewport = true
         }
-        root.addView(runContent)
+        root.addView(runContent, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         root.addView(settingsPanel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         buildRunScreen()
         buildSettingsScreen()
@@ -181,9 +181,14 @@ class MainActivity : Activity() {
     }
 
     private fun buildRunScreen() {
-        runContent.gravity = Gravity.CENTER_HORIZONTAL
-        startButton = button("Start")
-        stopButton = button("End Run").apply { visibility = View.GONE }
+        runContent.gravity = Gravity.CENTER
+        startButton = button("Start").apply {
+            layoutParams = LinearLayout.LayoutParams(dp(240), dp(80)).apply { bottomMargin = dp(12) }
+        }
+        stopButton = button("End Run").apply {
+            visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(dp(240), dp(80))
+        }
         runContent.addView(startButton)
         runContent.addView(stopButton)
     }
