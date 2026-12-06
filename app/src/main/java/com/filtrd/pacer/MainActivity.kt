@@ -308,6 +308,7 @@ class MainActivity : Activity() {
         }
         settingsContent.addView(accentOptions)
         addSectionSpacing(accentOptions)
+        (accentOptions.layoutParams as LinearLayout.LayoutParams).topMargin = dp(16)
         section(settingsContent, "Distance Units", "Choose whether distances and pace are measured per kilometre or mile.")
         distanceUnit = prefs.getString("distanceUnit", "km") ?: "km"
         unitOptions = RadioGroup(this).apply {
