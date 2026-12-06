@@ -45,6 +45,13 @@ class RunService : Service(), LocationListener {
         const val ACTION_STATE = "com.filtrd.pacer.STATE"
         private const val CHANNEL_ID = "pacer_run"
         private const val NOTIFICATION_ID = 1
+        private const val LOCATION_UPDATE_INTERVAL_MS = 2_000L
+        private const val MAX_LOCATION_ACCURACY_METRES = 30f
+        private const val MAX_DISTANCE_SEGMENT_METRES = 100f
+        private const val AUTO_PAUSE_SPEED_METRES_PER_SECOND = 0.8f
+        private const val AUTO_RESUME_SPEED_METRES_PER_SECOND = 1.2f
+        private const val AUTO_PAUSE_DELAY_MS = 5_000L
+        private const val MIN_DISTANCE_FOR_PACE_METRES = 20.0
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -199,7 +206,7 @@ class RunService : Service(), LocationListener {
     private fun requestLocations() {
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return
         try {
-            locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2000L, 0f, this, Looper.getMainLooper())
+            locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, LOCATION_UPDATE_INTERVAL_MS, 0f, this, Looper.getMainLooper())
         } catch (_: SecurityException) {
             stopSelf()
         }
@@ -255,7 +262,7 @@ class RunService : Service(), LocationListener {
     private fun elapsed() = if (running) elapsedBeforePause + SystemClock.elapsedRealtime() - startTime else elapsedBeforePause
 
     override fun onLocationChanged(location: Location) {
-        if (location.hasAccuracy() && location.accuracy > 30f) return
+        if (location.hasAccuracy() && location.accuracy > MAX_LOCATION_ACCURACY_METRES) return
         val previous = lastLocation
         if (previous != null && location.elapsedRealtimeNanos <= previous.elapsedRealtimeNanos) return
         val speed = locationSpeed(location, previous)
@@ -278,7 +285,7 @@ class RunService : Service(), LocationListener {
 
     private fun updateMovementState(location: Location, speed: Float, currentElapsed: Long): Boolean {
         if (autoPaused) {
-            if (speed >= 1.2f) resumeAutomatically(location)
+            if (speed >= AUTO_RESUME_SPEED_METRES_PER_SECOND) resumeAutomatically(location)
             else {
                 lastLocation = location
                 lastLocationElapsed = currentElapsed
@@ -286,9 +293,9 @@ class RunService : Service(), LocationListener {
             return true
         }
         if (!running) return true
-        if (detectStopping && speed < 0.8f) {
+        if (detectStopping && speed < AUTO_PAUSE_SPEED_METRES_PER_SECOND) {
             if (stationarySince == 0L) stationarySince = SystemClock.elapsedRealtime()
-            if (SystemClock.elapsedRealtime() - stationarySince >= 5000L) {
+            if (SystemClock.elapsedRealtime() - stationarySince >= AUTO_PAUSE_DELAY_MS) {
                 pauseAutomatically()
                 lastLocation = location
                 lastLocationElapsed = currentElapsed
@@ -303,7 +310,7 @@ class RunService : Service(), LocationListener {
         var segmentMetres = 0f
         if (previous != null) {
             val metres = previous.distanceTo(location)
-            if (metres in 0f..100f) {
+            if (metres in 0f..MAX_DISTANCE_SEGMENT_METRES) {
                 distance += metres
                 segmentMetres = metres
             }
@@ -379,7 +386,7 @@ class RunService : Service(), LocationListener {
     }
 
     private fun checkPaceTarget() {
-        if (!paceTargetEnabled || distance <= 20.0) return
+        if (!paceTargetEnabled || distance <= MIN_DISTANCE_FOR_PACE_METRES) return
         val paceSeconds = metrics().paceSeconds
         val status = when (lastPaceStatus) {
             -1 -> when {
