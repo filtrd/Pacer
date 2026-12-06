@@ -322,7 +322,7 @@ class MainActivity : Activity() {
                 rightMargin = dp(4)
             }
         })
-        announceTime = option("Time", "announceTime")
+        announceTime = option("Run time", "announceTime")
         announceDistance = option("Distance", "announceDistance")
         announcePace = option("Avg pace", "announcePace")
         announceSplit = option(if (distanceUnit == "miles") "Last mile" else "Last kilometre", "announceSplit")
