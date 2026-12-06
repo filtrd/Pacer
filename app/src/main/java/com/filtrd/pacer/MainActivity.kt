@@ -194,6 +194,11 @@ class MainActivity : Activity() {
 
     private fun buildRunScreen() {
         runContent.gravity = Gravity.CENTER
+        runContent.addView(label("LETS RUN", 12f, secondaryText).apply {
+            gravity = Gravity.CENTER
+            letterSpacing = 0.18f
+            setPadding(0, dp(2), 0, dp(28))
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         startButton = button("Start").apply {
             background = oval(accentColor)
             layoutParams = LinearLayout.LayoutParams(dp(180), dp(180))
