@@ -237,7 +237,6 @@ class RunService : Service(), LocationListener {
     }
 
     private fun finishRun() {
-        if (!running && !paused) return
         if (running) elapsedBeforePause = elapsed()
         running = false
         paused = false
