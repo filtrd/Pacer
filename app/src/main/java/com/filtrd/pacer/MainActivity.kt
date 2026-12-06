@@ -42,7 +42,6 @@ class MainActivity : Activity() {
     private val secondaryText get() = if (darkTheme) Color.rgb(164, 177, 182) else Color.rgb(90, 105, 108)
     private val valueText get() = if (darkTheme) Color.rgb(211, 219, 221) else Color.rgb(65, 73, 76)
     private val mutedText get() = if (darkTheme) Color.rgb(137, 149, 154) else Color.GRAY
-    private val statsSurface get() = if (darkTheme) Color.rgb(37, 42, 45) else Color.rgb(245, 246, 247)
     private val controlSurface get() = if (darkTheme) Color.rgb(47, 53, 56) else Color.rgb(239, 241, 242)
     private val activeTrackColor get() = if (darkTheme) Color.rgb(83, 94, 99) else Color.rgb(210, 215, 217)
     private val dragHighlight get() = if (darkTheme) Color.rgb(73, 52, 45) else Color.rgb(248, 237, 232)
@@ -67,13 +66,6 @@ class MainActivity : Activity() {
     private lateinit var timeValue: TextView
     private lateinit var distanceValue: TextView
     private lateinit var paceTargetUnit: TextView
-    private lateinit var timeStat: TextView
-    private lateinit var pausedStat: TextView
-    private lateinit var elapsedStat: TextView
-    private lateinit var distanceStat: TextView
-    private lateinit var paceStat: TextView
-    private lateinit var splitList: LinearLayout
-    private lateinit var splitSection: LinearLayout
     private lateinit var startButton: Button
     private lateinit var stopButton: Button
     private lateinit var receiver: BroadcastReceiver
@@ -83,12 +75,6 @@ class MainActivity : Activity() {
     private lateinit var pageButton: ImageButton
     private var showingSettings = false
     private var waitingForLocationSettings = false
-    private var currentTime = "00:00"
-    private var currentElapsedTime = "00:00"
-    private var currentPausedTime = "00:00"
-    private var currentDistance = "0.00 km"
-    private var currentPace = "--:-- /km"
-    private var currentSplits = emptyList<String>()
 
     @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -102,34 +88,10 @@ class MainActivity : Activity() {
         if (savedInstanceState == null) checkLocationOnLaunch()
         receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
-                when (intent.action) {
-                    RunService.ACTION_UPDATE -> {
-                        currentTime = intent.getStringExtra("time") ?: currentTime
-                        currentElapsedTime = intent.getStringExtra("elapsedTime") ?: currentElapsedTime
-                        currentPausedTime = intent.getStringExtra("pausedTime") ?: currentPausedTime
-                        currentDistance = intent.getStringExtra("distance") ?: currentDistance
-                        currentPace = intent.getStringExtra("pace") ?: currentPace
-                        timeStat.text = currentTime
-                        elapsedStat.text = currentElapsedTime
-                        pausedStat.text = currentPausedTime
-                        distanceStat.text = currentDistance
-                        paceStat.text = currentPace
-                        val splits = intent.getStringArrayListExtra("splits") ?: emptyList()
-                        if (splits != currentSplits) {
-                            currentSplits = splits.toList()
-                            splitList.removeAllViews()
-                            currentSplits.forEach { split ->
-                                splitList.addView(label(split, 14f, valueText).apply {
-                                    setPadding(dp(8), dp(8), dp(8), dp(8))
-                                })
-                            }
-                        }
-                    }
-                    RunService.ACTION_STATE -> {
-                        val running = intent.getBooleanExtra("running", false)
-                        val paused = intent.getBooleanExtra("paused", false)
-                        updateButtons(running, paused)
-                    }
+                if (intent.action == RunService.ACTION_STATE) {
+                    val running = intent.getBooleanExtra("running", false)
+                    val paused = intent.getBooleanExtra("paused", false)
+                    updateButtons(running, paused)
                 }
             }
         }
@@ -151,7 +113,6 @@ class MainActivity : Activity() {
     override fun onStart() {
         super.onStart()
         val filter = IntentFilter().apply {
-            addAction(RunService.ACTION_UPDATE)
             addAction(RunService.ACTION_STATE)
         }
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, filter, RECEIVER_NOT_EXPORTED)
@@ -199,13 +160,6 @@ class MainActivity : Activity() {
         buildSettingsScreen()
 
 
-        currentDistance = if (distanceUnit == "miles") "0.00 miles" else "0.00 km"
-        currentPace = "--:--" + paceUnit()
-        timeStat.text = currentTime
-        elapsedStat.text = currentElapsedTime
-        pausedStat.text = currentPausedTime
-        distanceStat.text = currentDistance
-        paceStat.text = currentPace
         startButton.setOnClickListener {
             if (prefs.getBoolean("running", false)) {
                 val action = if (prefs.getBoolean("paused", false)) RunService.ACTION_RESUME else RunService.ACTION_PAUSE
@@ -217,71 +171,17 @@ class MainActivity : Activity() {
                 startService(Intent(this, RunService::class.java).setAction(RunService.ACTION_STOP))
             } else {
                 startService(Intent(this, RunService::class.java).setAction(RunService.ACTION_STOP))
-                prefs.edit().putBoolean("hasStats", false).apply()
-                currentTime = "00:00"
-                currentElapsedTime = "00:00"
-                currentPausedTime = "00:00"
-                currentSplits = emptyList()
-                splitList.removeAllViews()
-                timeStat.text = currentTime
-                elapsedStat.text = currentElapsedTime
-                distanceStat.text = if (distanceUnit == "miles") "0.00 miles" else "0.00 km"
-                paceStat.text = "--:-- /" + distanceUnit
                 updateButtons(false, false)
             }
         }
     }
 
     private fun buildRunScreen() {
-        runContent.addView(label("RUN", 12f, secondaryText).apply {
-            letterSpacing = 0.18f
-            setPadding(0, dp(2), 0, dp(28))
-        })
-
-        val stats = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(18), dp(16), dp(18))
-            background = rounded(statsSurface, 16)
-            paceStat = stat(this, "--:-- /km", "AVG PACE")
-            addView(space(16))
-            addView(LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                timeStat = stat(this, "00:00", "RUN TIME", true, true)
-                elapsedStat = stat(this, "00:00", "ELAPSED TIME", true, true)
-                pausedStat = stat(this, "00:00", "PAUSED TIME", true, true)
-            })
-            addView(space(16))
-            distanceStat = stat(this, "0.00 km", "DISTANCE")
-        }
-        runContent.addView(stats)
-        runContent.addView(space(12))
-
-
+        runContent.gravity = Gravity.CENTER_HORIZONTAL
         startButton = button("Start")
-        stopButton = button("Stop").apply { isEnabled = false }
+        stopButton = button("Stop").apply { visibility = View.GONE }
         runContent.addView(startButton)
         runContent.addView(stopButton)
-        splitSection = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            visibility = if (prefs.getBoolean("hasStats", false)) View.VISIBLE else View.GONE
-        }
-        splitSection.addView(label("SPLITS", 12f, secondaryText).apply {
-            letterSpacing = 0.12f
-            setPadding(0, dp(12), 0, dp(8))
-        })
-        val splitScroll = ScrollView(this).apply {
-            isFillViewport = false
-            background = rounded(statsSurface, 12)
-        }
-        splitList = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(8), dp(4), dp(8), dp(4))
-        }
-        splitScroll.addView(splitList)
-        splitSection.addView(splitScroll, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(144)
-        ))
-        runContent.addView(splitSection)
     }
 
     private fun buildSettingsScreen() {
@@ -734,7 +634,6 @@ class MainActivity : Activity() {
             return
         }
         prefs.edit()
-            .putBoolean("hasStats", true)
             .putString("distanceUnit", distanceUnit)
             .putBoolean("timeEnabled", timeEnabled.isChecked)
             .putBoolean("distanceEnabled", distanceEnabled.isChecked)
@@ -862,26 +761,9 @@ class MainActivity : Activity() {
             choice.isEnabled = !running
             choice.setTextColor(if (running) mutedText else primaryText)
         }
-        val hasStats = prefs.getBoolean("hasStats", false)
-        splitSection.visibility = if (hasStats) View.VISIBLE else View.GONE
-        stopButton.text = if (running || !hasStats) "Stop" else "Clear"
-        stopButton.isEnabled = running || hasStats
-        stopButton.visibility = if (running || hasStats) View.VISIBLE else View.GONE
-    }
-
-    private fun stat(parent: LinearLayout, value: String, caption: String, small: Boolean = false, compact: Boolean = false): TextView {
-        val column = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, 0, dp(8), 0)
-        }
-        val number = label(value, if (small) 16f else 40f, if (small) mutedText else primaryText).apply { gravity = Gravity.CENTER }
-        column.gravity = Gravity.CENTER
-        column.addView(number)
-        column.addView(label(caption, if (small) 9f else 10f, mutedText).apply { gravity = Gravity.CENTER })
-        val params = if (compact) LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            else LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        parent.addView(column, params)
-        return number
+        stopButton.text = "Stop"
+        stopButton.isEnabled = running
+        stopButton.visibility = if (running) View.VISIBLE else View.GONE
     }
 
     private fun button(value: String) = Button(this).apply {
