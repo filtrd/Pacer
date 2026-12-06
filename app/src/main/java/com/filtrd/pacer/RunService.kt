@@ -63,6 +63,8 @@ class RunService : Service(), LocationListener {
     private lateinit var audioManager: AudioManager
     private lateinit var audioFocusRequest: AudioFocusRequest
     private var ttsReady = false
+    private val pendingStatusMessages = mutableListOf<String>()
+    private var sessionActive = false
     private var running = false
     private var paused = false
     private var startTime = 0L
@@ -127,6 +129,11 @@ class RunService : Service(), LocationListener {
                     override fun onDone(utteranceId: String?) = abandonAudioFocus()
                     override fun onError(utteranceId: String?) = abandonAudioFocus()
                 })
+                pendingStatusMessages.toList().forEachIndexed { index, message ->
+                    audioManager.requestAudioFocus(audioFocusRequest)
+                    tts?.speak(message, if (index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, "pacer_status_$index")
+                }
+                pendingStatusMessages.clear()
             }
         }
     }
@@ -190,11 +197,13 @@ class RunService : Service(), LocationListener {
         autoPaused = false
         running = true
         paused = false
+        sessionActive = true
         requestLocations()
         handler.removeCallbacks(ticker)
         handler.post(ticker)
         saveState()
         announceState()
+        speakStatus("Run started.")
     }
 
     private fun requestLocations() {
@@ -247,6 +256,10 @@ class RunService : Service(), LocationListener {
             .putBoolean("running", false).putBoolean("paused", false).apply()
         announceState()
         updateDisplay()
+        if (sessionActive) {
+            sessionActive = false
+            speakStatus("Run ended.")
+        }
     }
 
     private fun elapsed() = if (running) elapsedBeforePause + SystemClock.elapsedRealtime() - startTime else elapsedBeforePause
@@ -412,7 +425,10 @@ class RunService : Service(), LocationListener {
     }
 
     private fun speakStatus(message: String) {
-        if (!ttsReady) return
+        if (!ttsReady) {
+            pendingStatusMessages.add(message)
+            return
+        }
         audioManager.requestAudioFocus(audioFocusRequest)
         tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "pacer_status")
     }
