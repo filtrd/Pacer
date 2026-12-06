@@ -306,10 +306,6 @@ class MainActivity : Activity() {
                 })
             }
         }
-        settingsContent.addView(label("Accent colour", 14f, secondaryText).apply {
-            gravity = Gravity.CENTER
-            setPadding(0, dp(12), 0, dp(8))
-        })
         settingsContent.addView(accentOptions)
         addSectionSpacing(accentOptions)
         section(settingsContent, "Distance Units", "Choose whether distances and pace are measured per kilometre or mile.")
