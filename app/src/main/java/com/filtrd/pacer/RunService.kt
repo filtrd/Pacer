@@ -30,15 +30,6 @@ class RunService : Service(), LocationListener {
         val paceSeconds: Double
     )
 
-    private data class DisplayUpdate(
-        val time: String,
-        val elapsed: String,
-        val paused: String,
-        val distance: String,
-        val pace: String,
-        val splits: List<String>
-    )
-
     private fun metrics(): RunMetrics {
         val elapsedMillis = elapsed()
         val distanceUnits = distance / distanceUnitMetres()
@@ -51,7 +42,6 @@ class RunService : Service(), LocationListener {
         const val ACTION_RESUME = "com.filtrd.pacer.RESUME"
         const val ACTION_STOP = "com.filtrd.pacer.STOP"
         const val ACTION_ORDER = "com.filtrd.pacer.ORDER"
-        const val ACTION_UPDATE = "com.filtrd.pacer.UPDATE"
         const val ACTION_STATE = "com.filtrd.pacer.STATE"
         private const val CHANNEL_ID = "pacer_run"
         private const val NOTIFICATION_ID = 1
@@ -69,7 +59,6 @@ class RunService : Service(), LocationListener {
     private var running = false
     private var paused = false
     private var startTime = 0L
-    private var runStartedAt = 0L
     private var elapsedBeforePause = 0L
     private var distance = 0.0
     private var lastLocation: Location? = null
@@ -94,15 +83,12 @@ class RunService : Service(), LocationListener {
     private val pendingSplitAnnouncements = mutableListOf<String>()
     private var lastLocationElapsed = 0L
     private var lastNotificationStatus: String? = null
-    private var lastUpdateBroadcast: DisplayUpdate? = null
-    private val splitHistory = mutableListOf<String>()
-    private var completedSplits = 0
 
     private val ticker = object : Runnable {
         override fun run() {
             if (!running && !paused) return
             if (running) checkAnnouncements()
-            updateDisplay()
+            updateNotification()
             handler.postDelayed(this, 1000)
         }
     }
@@ -189,15 +175,11 @@ class RunService : Service(), LocationListener {
         distance = 0.0
         elapsedBeforePause = 0L
         startTime = SystemClock.elapsedRealtime()
-        runStartedAt = startTime
         nextTime = timeInterval
         nextDistance = distanceInterval
         nextSplitDistance = distanceUnitMetres()
         lastSplitElapsed = 0L
-        splitHistory.clear()
         pendingSplitAnnouncements.clear()
-        lastUpdateBroadcast = null
-        completedSplits = 0
         lastPaceStatus = 0
         lastLocation = null
         lastLocationElapsed = 0L
@@ -233,7 +215,7 @@ class RunService : Service(), LocationListener {
         saveState()
         announceState()
         speakStatus("Run paused.")
-        updateDisplay()
+        updateNotification()
     }
 
     private fun resumeRun() {
@@ -263,7 +245,7 @@ class RunService : Service(), LocationListener {
         getSharedPreferences("pacer", MODE_PRIVATE).edit()
             .putBoolean("running", false).putBoolean("paused", false).apply()
         announceState()
-        updateDisplay()
+        updateNotification()
         if (sessionActive) {
             sessionActive = false
             speakStatus("Run ended.", "pacer_run_ended")
@@ -271,8 +253,6 @@ class RunService : Service(), LocationListener {
     }
 
     private fun elapsed() = if (running) elapsedBeforePause + SystemClock.elapsedRealtime() - startTime else elapsedBeforePause
-
-    private fun elapsedTotal() = if (runStartedAt == 0L) 0L else SystemClock.elapsedRealtime() - runStartedAt
 
     override fun onLocationChanged(location: Location) {
         if (location.hasAccuracy() && location.accuracy > 30f) return
@@ -283,7 +263,7 @@ class RunService : Service(), LocationListener {
         if (updateMovementState(location, speed, currentElapsed) || !running) return
         trackDistance(location, previous, currentElapsed)
         checkAnnouncements()
-        updateDisplay()
+        updateNotification()
     }
 
     private fun locationSpeed(location: Location, previous: Location?): Float =
@@ -344,7 +324,7 @@ class RunService : Service(), LocationListener {
         saveState()
         announceState()
         speakStatus("Run paused.")
-        updateDisplay()
+        updateNotification()
     }
 
     private fun resumeAutomatically(location: Location) {
@@ -359,7 +339,7 @@ class RunService : Service(), LocationListener {
         saveState()
         announceState()
         speakStatus("Run resumed.")
-        updateDisplay()
+        updateNotification()
     }
 
     private fun checkAnnouncements() {
@@ -390,10 +370,6 @@ class RunService : Service(), LocationListener {
             val fraction = ((nextSplitDistance - previousDistance) / segmentMetres).coerceIn(0.0, 1.0)
             val crossingElapsed = previousElapsed + ((currentElapsed - previousElapsed) * fraction).toLong()
             val splitSeconds = ((crossingElapsed - lastSplitElapsed) / 1000).coerceAtLeast(0)
-            completedSplits++
-            val splitTime = "%02d:%02d".format(Locale.US, splitSeconds / 60, splitSeconds % 60)
-            val splitLabel = if (distanceMiles) "mile" else "km"
-            splitHistory.add("$completedSplits $splitLabel  ·  $splitTime")
             if (announceSplit) {
                 pendingSplitAnnouncements.add("Last $unit: ${splitSeconds / 60} minutes ${splitSeconds % 60} seconds")
             }
@@ -473,29 +449,18 @@ class RunService : Service(), LocationListener {
         audioManager.abandonAudioFocusRequest(audioFocusRequest)
     }
 
-    private fun updateDisplay() {
-        val runMetrics = metrics()
-        val seconds = runMetrics.elapsedMillis / 1000
-        val measuredDistance = runMetrics.distanceUnits
-        val paceSeconds = runMetrics.paceSeconds.toInt()
-        val paceUnit = if (distanceMiles) "mile" else "km"
-        val paceText = if (runMetrics.paceSeconds > 0) "%02d:%02d /%s".format(paceSeconds / 60, paceSeconds % 60, paceUnit) else "--:-- /$paceUnit"
-        val timeText = "%02d:%02d".format(seconds / 60, seconds % 60)
-        val totalSeconds = elapsedTotal() / 1000
-        val elapsedText = "%02d:%02d".format(totalSeconds / 60, totalSeconds % 60)
-        val pausedSeconds = ((elapsedTotal() - elapsed()) / 1000).coerceAtLeast(0)
-        val pausedText = "%02d:%02d".format(pausedSeconds / 60, pausedSeconds % 60)
-        val distanceText = "%.2f %s".format(Locale.US, measuredDistance, if (distanceMiles) "miles" else "km")
-        val update = DisplayUpdate(timeText, elapsedText, pausedText, distanceText, paceText, splitHistory.toList())
-        if (update != lastUpdateBroadcast) {
-            sendBroadcast(Intent(ACTION_UPDATE).setPackage(packageName)
-                .putExtra("time", timeText).putExtra("elapsedTime", elapsedText)
-                .putExtra("pausedTime", pausedText)
-                .putExtra("distance", distanceText).putExtra("pace", paceText)
-                .putStringArrayListExtra("splits", ArrayList(splitHistory)))
-            lastUpdateBroadcast = update
+    private fun updateNotification() {
+        val status = if (paused) {
+            "Paused"
+        } else {
+            val measuredDistance = metrics().distanceUnits
+            val distanceText = "%.2f %s".format(
+                Locale.US,
+                measuredDistance,
+                if (distanceMiles) "miles" else "km"
+            )
+            "$distanceText · Running"
         }
-        val status = if (paused) "Paused" else "$distanceText · Running"
         val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (running || paused) {
             if (status != lastNotificationStatus) {
