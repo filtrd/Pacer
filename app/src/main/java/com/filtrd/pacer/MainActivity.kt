@@ -179,7 +179,7 @@ class MainActivity : Activity() {
     private fun buildRunScreen() {
         runContent.gravity = Gravity.CENTER_HORIZONTAL
         startButton = button("Start")
-        stopButton = button("Stop").apply { visibility = View.GONE }
+        stopButton = button("End Run").apply { visibility = View.GONE }
         runContent.addView(startButton)
         runContent.addView(stopButton)
     }
@@ -757,7 +757,7 @@ class MainActivity : Activity() {
             choice.isEnabled = !running
             choice.setTextColor(if (running) mutedText else primaryText)
         }
-        stopButton.text = "Stop"
+        stopButton.text = "End Run"
         stopButton.isEnabled = running
         stopButton.visibility = if (running) View.VISIBLE else View.GONE
     }
