@@ -279,7 +279,7 @@ class MainActivity : Activity() {
         val selectedAccent = prefs.getString("accentColor", "terracotta") ?: "terracotta"
         accentOptions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = Gravity.CENTER
             accentNames.forEach { (key, option) ->
                 val (name, color) = option
                 val swatch = View(this@MainActivity).apply {
@@ -306,6 +306,7 @@ class MainActivity : Activity() {
             }
         }
         settingsContent.addView(label("Accent colour", 14f, secondaryText).apply {
+            gravity = Gravity.CENTER
             setPadding(0, dp(12), 0, dp(8))
         })
         settingsContent.addView(accentOptions)
