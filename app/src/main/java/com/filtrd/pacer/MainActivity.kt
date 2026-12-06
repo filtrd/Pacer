@@ -168,10 +168,14 @@ class MainActivity : Activity() {
         }
         stopButton.setOnClickListener {
             if (prefs.getBoolean("running", false)) {
-                startService(Intent(this, RunService::class.java).setAction(RunService.ACTION_STOP))
-            } else {
-                startService(Intent(this, RunService::class.java).setAction(RunService.ACTION_STOP))
-                updateButtons(false, false)
+                AlertDialog.Builder(this)
+                    .setTitle("End run?")
+                    .setMessage("Are you sure you want to end this run?")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("End Run") { _, _ ->
+                        startService(Intent(this, RunService::class.java).setAction(RunService.ACTION_STOP))
+                    }
+                    .show()
             }
         }
     }
