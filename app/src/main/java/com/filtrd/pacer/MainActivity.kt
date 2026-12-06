@@ -35,7 +35,15 @@ import android.widget.Toast
 
 class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("pacer", MODE_PRIVATE) }
-    private val accentColor = Color.rgb(163, 101, 80)
+    private val accentColor: Int
+        get() = when (prefs.getString("accentColor", "terracotta")) {
+            "blue" -> Color.rgb(76, 120, 168)
+            "green" -> Color.rgb(91, 133, 91)
+            "purple" -> Color.rgb(135, 105, 170)
+            "teal" -> Color.rgb(55, 137, 135)
+            "rose" -> Color.rgb(184, 105, 120)
+            else -> Color.rgb(163, 101, 80)
+        }
     private val darkTheme get() = prefs.getBoolean("darkTheme", false)
     private val pageBackground get() = if (darkTheme) Color.rgb(23, 26, 28) else Color.WHITE
     private val primaryText get() = if (darkTheme) Color.rgb(239, 235, 231) else Color.rgb(45, 50, 52)
@@ -58,6 +66,7 @@ class MainActivity : Activity() {
     private lateinit var detectStopping: CheckBox
     private lateinit var unitOptions: RadioGroup
     private lateinit var themeOptions: RadioGroup
+    private lateinit var accentOptions: RadioGroup
     private var distanceUnit = "km"
     private lateinit var timeSlider: SeekBar
     private lateinit var distanceSlider: SeekBar
@@ -238,7 +247,44 @@ class MainActivity : Activity() {
             }
         }
         settingsContent.addView(themeOptions)
-        addSectionSpacing(themeOptions)
+        val accentNames = linkedMapOf(
+            "terracotta" to "Terracotta",
+            "blue" to "Blue",
+            "green" to "Green",
+            "purple" to "Purple",
+            "teal" to "Teal",
+            "rose" to "Rose"
+        )
+        val selectedAccent = prefs.getString("accentColor", "terracotta") ?: "terracotta"
+        accentOptions = RadioGroup(this).apply {
+            orientation = RadioGroup.VERTICAL
+            accentNames.forEach { (key, name) ->
+                val choice = RadioButton(this@MainActivity).apply {
+                    text = name
+                    setTextColor(primaryText)
+                    id = View.generateViewId()
+                    tag = key
+                    styleChoice(this)
+                }
+                addView(choice)
+                if (key == selectedAccent) check(choice.id)
+            }
+            setOnCheckedChangeListener { group, checkedId ->
+                val selected = (0 until group.childCount)
+                    .mapNotNull { group.getChildAt(it) as? RadioButton }
+                    .firstOrNull { it.id == checkedId }
+                    ?.tag as? String ?: return@setOnCheckedChangeListener
+                if (selected != prefs.getString("accentColor", "terracotta")) {
+                    prefs.edit().putString("accentColor", selected).apply()
+                    recreate()
+                }
+            }
+        }
+        settingsContent.addView(label("Accent colour", 14f, secondaryText).apply {
+            setPadding(0, dp(12), 0, dp(2))
+        })
+        settingsContent.addView(accentOptions)
+        addSectionSpacing(accentOptions)
         section(settingsContent, "Distance Units", "Choose whether distances and pace are measured per kilometre or mile.")
         distanceUnit = prefs.getString("distanceUnit", "km") ?: "km"
         unitOptions = RadioGroup(this).apply {
@@ -783,6 +829,12 @@ class MainActivity : Activity() {
         themeOptions.isEnabled = !running
         for (i in 0 until themeOptions.childCount) {
             val choice = themeOptions.getChildAt(i) as? RadioButton ?: continue
+            choice.isEnabled = !running
+            choice.setTextColor(if (running) mutedText else primaryText)
+        }
+        accentOptions.isEnabled = !running
+        for (i in 0 until accentOptions.childCount) {
+            val choice = accentOptions.getChildAt(i) as? RadioButton ?: continue
             choice.isEnabled = !running
             choice.setTextColor(if (running) mutedText else primaryText)
         }
