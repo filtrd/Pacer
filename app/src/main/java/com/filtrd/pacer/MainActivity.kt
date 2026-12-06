@@ -78,7 +78,7 @@ class MainActivity : Activity() {
     private lateinit var startButton: Button
     private lateinit var stopButton: Button
     private lateinit var receiver: BroadcastReceiver
-    private lateinit var runContent: LinearLayout
+    private lateinit var runContent: android.widget.FrameLayout
     private lateinit var settingsPanel: ScrollView
     private lateinit var settingsNotice: TextView
     private lateinit var pageButton: ImageButton
