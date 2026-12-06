@@ -131,7 +131,7 @@ class MainActivity : Activity() {
     private fun buildScreen() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(44), dp(24), dp(24))
+            setPadding(dp(24), dp(44), dp(24), dp(56))
             setBackgroundColor(pageBackground)
         }
         setContentView(root)
