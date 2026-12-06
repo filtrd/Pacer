@@ -20,6 +20,7 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
@@ -79,7 +80,7 @@ class MainActivity : Activity() {
     private lateinit var runPrompt: TextView
     private lateinit var stopButton: Button
     private lateinit var receiver: BroadcastReceiver
-    private lateinit var runContent: android.widget.FrameLayout
+    private lateinit var runContent: FrameLayout
     private lateinit var settingsPanel: ScrollView
     private lateinit var settingsNotice: TextView
     private lateinit var pageButton: ImageButton
@@ -162,7 +163,7 @@ class MainActivity : Activity() {
             }
             addView(pageButton, LinearLayout.LayoutParams(dp(48), dp(48)))
         })
-        runContent = android.widget.FrameLayout(this)
+        runContent = FrameLayout(this)
         settingsPanel = ScrollView(this).apply {
             visibility = View.GONE
             isFillViewport = true
@@ -200,7 +201,7 @@ class MainActivity : Activity() {
         runContent.addView(label("LETS RUN", 12f, secondaryText).apply {
             letterSpacing = 0.18f
             setPadding(0, dp(2), 0, dp(28))
-        }, android.widget.FrameLayout.LayoutParams(
+        }, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT,
             ViewGroup.LayoutParams.WRAP_CONTENT,
             Gravity.TOP or Gravity.START
