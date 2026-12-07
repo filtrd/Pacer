@@ -410,15 +410,6 @@ class MainActivity : Activity() {
         settingsContent.addView(detectStopping)
         addSectionSpacing(detectStopping)
         section(settingsContent, "Run Updates", "Choose which run details are spoken. Drag the handle to change their announcement order.")
-        settingsContent.addView(View(this).apply {
-            setBackgroundColor(activeTrackColor)
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
-                topMargin = dp(6)
-                bottomMargin = dp(6)
-                leftMargin = dp(4)
-                rightMargin = dp(4)
-            }
-        })
         announceTime = option("Run time", "announceTime")
         announceDistance = option("Distance", "announceDistance")
         announcePace = option("Avg pace", "announcePace")
