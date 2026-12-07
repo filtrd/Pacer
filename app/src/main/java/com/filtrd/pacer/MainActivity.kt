@@ -35,6 +35,18 @@ import android.widget.TextView
 import android.widget.Toast
 
 class MainActivity : Activity() {
+    private object Spacing {
+        const val XXS = 2
+        const val XS = 4
+        const val SM = 8
+        const val MD = 12
+        const val LG = 16
+        const val XL = 24
+        const val CONTENT_INSET = 16
+        const val PAGE_TOP = 44
+        const val PAGE_BOTTOM = 56
+    }
+
     private val prefs by lazy { getSharedPreferences("pacer", MODE_PRIVATE) }
     private val accentColor: Int
         get() = when (prefs.getString("accentColor", "terracotta")) {
@@ -141,7 +153,7 @@ class MainActivity : Activity() {
     private fun buildScreen() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(44), dp(24), dp(56))
+            setPadding(dp(Spacing.XL), dp(Spacing.PAGE_TOP), dp(Spacing.XL), dp(Spacing.PAGE_BOTTOM))
             setBackgroundColor(pageBackground)
         }
         setContentView(root)
@@ -199,7 +211,7 @@ class MainActivity : Activity() {
     private fun buildRunScreen() {
         runContent.addView(label("LETS RUN", 12f, secondaryText).apply {
             letterSpacing = 0.18f
-            setPadding(0, dp(2), 0, dp(28))
+            setPadding(0, dp(Spacing.XXS), 0, dp(Spacing.XL))
         }, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT,
             ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -229,16 +241,16 @@ class MainActivity : Activity() {
     private fun buildSettingsScreen() {
         val settingsContent = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, 0, 0, dp(12))
+            setPadding(0, 0, 0, dp(Spacing.MD))
         }
         settingsPanel.addView(settingsContent)
         settingsContent.addView(label("SETTINGS", 12f, secondaryText).apply {
             letterSpacing = 0.18f
-            setPadding(0, dp(2), 0, dp(28))
+            setPadding(0, dp(Spacing.XXS), 0, dp(Spacing.XL))
         })
         settingsNotice = label("Settings cannot be changed while a run is in progress.", 13f, accentColor).apply {
             visibility = View.GONE
-            setPadding(0, 0, 0, dp(16))
+            setPadding(0, 0, 0, dp(Spacing.LG))
         }
         settingsContent.addView(settingsNotice)
         val appearanceContent = section(settingsContent, "Appearance", "Choose between the light and dark app themes.")
@@ -268,6 +280,7 @@ class MainActivity : Activity() {
             }
         }
         appearanceContent.addView(themeOptions)
+        addSectionSpacing(themeOptions)
         val accentNames = linkedMapOf(
             "terracotta" to ("Terracotta" to Color.rgb(163, 101, 80)),
             "blue" to ("Blue" to Color.rgb(76, 120, 168)),
@@ -301,7 +314,7 @@ class MainActivity : Activity() {
                     }
                 }
                 addView(swatch, LinearLayout.LayoutParams(dp(36), dp(36)).apply {
-                    marginEnd = dp(12)
+                    marginEnd = dp(Spacing.MD)
                 })
             }
         }
@@ -314,7 +327,7 @@ class MainActivity : Activity() {
             val km = RadioButton(this@MainActivity).apply { text = "Kilometres"; setTextColor(primaryText); id = View.generateViewId(); styleChoice(this) }
             val miles = RadioButton(this@MainActivity).apply { text = "Miles"; setTextColor(primaryText); id = View.generateViewId(); styleChoice(this) }
             addView(km, RadioGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                marginEnd = dp(24)
+                marginEnd = dp(Spacing.LG)
             })
             addView(miles)
             check(if (distanceUnit == "miles") miles.id else km.id)
@@ -327,8 +340,9 @@ class MainActivity : Activity() {
         otherSettingsContent.addView(unitOptions)
         addSectionSpacing(unitOptions)
         detectStopping = option("Auto pause", "detectStopping")
-        otherSettingsContent.addView(switchRow(detectStopping))
-        addSectionSpacing(detectStopping)
+        val autoPauseRow = switchRow(detectStopping)
+        otherSettingsContent.addView(autoPauseRow)
+        addSectionSpacing(autoPauseRow)
         val paceWarningsContent = section(settingsContent, "Pace warnings", "Set your target pace and enable Pace warning to hear when your average pace moves away from this target.")
         val initialTarget = prefs.getInt("paceTargetSeconds", 330).coerceIn(180, 600)
         val pickerContext = android.view.ContextThemeWrapper(
@@ -363,11 +377,11 @@ class MainActivity : Activity() {
         val pacePickers = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            addView(label("Pace", 14f, secondaryText), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(8) })
+            addView(label("Pace", 14f, secondaryText), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(Spacing.SM) })
             addView(paceTargetMinutes, LinearLayout.LayoutParams(dp(76), dp(64)))
             addView(label(":", 22f, primaryText).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(dp(20), ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(paceTargetSeconds, LinearLayout.LayoutParams(dp(76), dp(64)))
-            addView(paceTargetUnit, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(12) })
+            addView(paceTargetUnit, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(Spacing.MD) })
         }
         paceWarningsContent.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -425,8 +439,8 @@ class MainActivity : Activity() {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 dp(1)
             ).apply {
-                topMargin = dp(8)
-                bottomMargin = dp(8)
+                topMargin = dp(Spacing.SM)
+                bottomMargin = dp(Spacing.SM)
             }
         })
         distanceEnabled = option("Distance interval", "distanceEnabled")
@@ -456,13 +470,13 @@ class MainActivity : Activity() {
         }
         updateIntervalControls(prefs.getBoolean("running", false))
 
-        settingsContent.addView(space(24))
+        settingsContent.addView(space(Spacing.XL))
     }
 
      private fun addSectionSpacing(view: View) {
         view.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(8)
-            bottomMargin = dp(8)
+            topMargin = dp(Spacing.XS)
+            bottomMargin = dp(Spacing.XS)
         }
     }
 
@@ -470,7 +484,7 @@ class MainActivity : Activity() {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(4), dp(14), dp(4))
+            setPadding(dp(Spacing.CONTENT_INSET), dp(Spacing.XS), dp(Spacing.CONTENT_INSET), dp(Spacing.XS))
             background = rounded(controlSurface, 12)
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -498,7 +512,7 @@ class MainActivity : Activity() {
         root.addView(header)
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), 0, dp(14), 0)
+            setPadding(dp(Spacing.CONTENT_INSET), 0, dp(Spacing.CONTENT_INSET), 0)
             root.addView(this)
         }
     }
@@ -623,7 +637,6 @@ class MainActivity : Activity() {
         tag = text
         this.text = text
         setTextColor(primaryText)
-        setPadding(0, paddingTop, paddingRight, paddingBottom)
         styleCheckBox(this)
         isChecked = prefs.getBoolean(key, true)
         setOnCheckedChangeListener { _, checked ->
@@ -704,7 +717,6 @@ class MainActivity : Activity() {
                 value.setPadding(0, 0, 0, 0)
                 addView(value, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)))
             })
-            slider.setPadding(slider.thumbOffset, slider.paddingTop, slider.thumbOffset, slider.paddingBottom)
             addView(slider, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
         }
 
@@ -874,9 +886,9 @@ class MainActivity : Activity() {
         textSize = 16f
         setTextColor(Color.WHITE)
         background = rounded(accentColor, 14)
-        setPadding(0, dp(16), 0, dp(16))
+        setPadding(0, dp(Spacing.LG), 0, dp(Spacing.LG))
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(80)).apply {
-            bottomMargin = dp(10)
+            bottomMargin = dp(Spacing.SM)
         }
     }
 
