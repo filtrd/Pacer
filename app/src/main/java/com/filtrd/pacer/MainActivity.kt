@@ -307,7 +307,6 @@ class MainActivity : Activity() {
         }
         settingsContent.addView(accentOptions)
         addSectionSpacing(accentOptions)
-        (accentOptions.layoutParams as LinearLayout.LayoutParams).topMargin = dp(16)
         section(settingsContent, "Other Settings", "Choose your distance units. Enable Auto pause to pause automatically when stopped.")
         distanceUnit = prefs.getString("distanceUnit", "km") ?: "km"
         unitOptions = RadioGroup(this).apply {
@@ -477,8 +476,8 @@ class MainActivity : Activity() {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply {
-                topMargin = dp(10)
-                bottomMargin = dp(10)
+                topMargin = dp(8)
+                bottomMargin = dp(8)
             }
         }
         header.addView(label(title.uppercase(java.util.Locale.ROOT), 12f, valueText).apply {
