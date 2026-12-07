@@ -241,16 +241,16 @@ class MainActivity : Activity() {
     private fun buildSettingsScreen() {
         val settingsContent = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, 0, 0, dp(Spacing.MD))
+            setPadding(0, 0, 0, 0)
         }
         settingsPanel.addView(settingsContent)
         settingsContent.addView(label("SETTINGS", 12f, secondaryText).apply {
             letterSpacing = 0.18f
-            setPadding(0, dp(Spacing.XXS), 0, dp(Spacing.XL))
+            setPadding(0, 0, 0, 0)
         })
         settingsNotice = label("Settings cannot be changed while a run is in progress.", 13f, accentColor).apply {
             visibility = View.GONE
-            setPadding(0, 0, 0, dp(Spacing.LG))
+            setPadding(0, 0, 0, 0)
         }
         settingsContent.addView(settingsNotice)
         val appearanceContent = section(settingsContent, "Appearance", "Choose between the light and dark app themes.")
@@ -312,24 +312,17 @@ class MainActivity : Activity() {
                         }
                     }
                 }
-                addView(swatch, LinearLayout.LayoutParams(dp(36), dp(36)).apply {
-                    marginEnd = dp(Spacing.MD)
-                })
+                addView(swatch, LinearLayout.LayoutParams(dp(36), dp(36)))
             }
         }
         appearanceContent.addView(accentOptions)
-        accentOptions.layoutParams = (accentOptions.layoutParams as LinearLayout.LayoutParams).apply {
-            height = dp(48)
-        }
         val otherSettingsContent = section(settingsContent, "Other Settings", "Choose your distance units. Enable Auto pause to pause automatically when stopped.")
         distanceUnit = prefs.getString("distanceUnit", "km") ?: "km"
         unitOptions = RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
             val km = RadioButton(this@MainActivity).apply { text = "Kilometres"; setTextColor(primaryText); id = View.generateViewId(); styleChoice(this) }
             val miles = RadioButton(this@MainActivity).apply { text = "Miles"; setTextColor(primaryText); id = View.generateViewId(); styleChoice(this) }
-            addView(km, RadioGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                marginEnd = dp(Spacing.LG)
-            })
+            addView(km, RadioGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(miles)
             check(if (distanceUnit == "miles") miles.id else km.id)
             setOnCheckedChangeListener { _, checkedId ->
@@ -376,11 +369,11 @@ class MainActivity : Activity() {
         val pacePickers = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            addView(label("Pace", 14f, secondaryText), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(Spacing.SM) })
+            addView(label("Pace", 14f, secondaryText))
             addView(paceTargetMinutes, LinearLayout.LayoutParams(dp(76), dp(112)))
             addView(label(":", 22f, primaryText).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(dp(20), ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(paceTargetSeconds, LinearLayout.LayoutParams(dp(76), dp(112)))
-            addView(paceTargetUnit, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(Spacing.MD) })
+            addView(paceTargetUnit)
         }
         paceWarningsContent.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -465,7 +458,6 @@ class MainActivity : Activity() {
         }
         updateIntervalControls(prefs.getBoolean("running", false))
 
-        settingsContent.addView(space(Spacing.XL))
     }
 
 
@@ -473,15 +465,12 @@ class MainActivity : Activity() {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(Spacing.CONTENT_INSET), dp(Spacing.XS), dp(Spacing.CONTENT_INSET), dp(Spacing.XS))
+            setPadding(0, 0, 0, 0)
             background = rounded(controlSurface, 12)
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = 0
-                bottomMargin = dp(Spacing.SM)
-            }
+            )
         }
         header.addView(label(title.uppercase(java.util.Locale.ROOT), 12f, valueText).apply {
             letterSpacing = 0.08f
@@ -502,7 +491,7 @@ class MainActivity : Activity() {
         root.addView(header)
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(Spacing.CONTENT_INSET), dp(Spacing.SM), dp(Spacing.CONTENT_INSET), dp(Spacing.SM))
+            setPadding(0, 0, 0, 0)
             root.addView(this)
         }
     }
@@ -886,10 +875,6 @@ class MainActivity : Activity() {
         text = value
         textSize = size
         setTextColor(color)
-    }
-
-    private fun space(height: Int) = View(this).apply {
-        layoutParams = LinearLayout.LayoutParams(1, dp(height))
     }
 
     private fun rounded(color: Int, radius: Int) = android.graphics.drawable.GradientDrawable().apply {
