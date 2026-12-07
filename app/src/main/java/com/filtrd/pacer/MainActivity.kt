@@ -308,7 +308,7 @@ class MainActivity : Activity() {
         settingsContent.addView(accentOptions)
         addSectionSpacing(accentOptions)
         (accentOptions.layoutParams as LinearLayout.LayoutParams).topMargin = dp(16)
-        section(settingsContent, "Distance Units", "Choose whether distances and pace are measured per kilometre or mile.")
+        section(settingsContent, "Other Settings", "Choose your distance units and whether Pacer automatically pauses when you stop.")
         distanceUnit = prefs.getString("distanceUnit", "km") ?: "km"
         unitOptions = RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
@@ -327,6 +327,18 @@ class MainActivity : Activity() {
         }
         settingsContent.addView(unitOptions)
         addSectionSpacing(unitOptions)
+        section(settingsContent, "Run Detection", "When enabled, Pacer automatically pauses when you stop and resumes when you start moving again.")
+        detectStopping = CheckBox(this).apply {
+            text = "Automatically pause when stopped"
+            setTextColor(primaryText)
+            styleChoice(this)
+            isChecked = prefs.getBoolean("detectStopping", true)
+            setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean("detectStopping", checked).apply()
+            }
+        }
+        settingsContent.addView(detectStopping)
+        addSectionSpacing(detectStopping)
         section(settingsContent, "Pace", "Set your target pace and enable Pace warning to hear when your average pace moves away from this target.")
         val initialTarget = prefs.getInt("paceTargetSeconds", 330).coerceIn(180, 600)
         val pickerContext = android.view.ContextThemeWrapper(
@@ -397,18 +409,6 @@ class MainActivity : Activity() {
             prefs.edit().putBoolean("paceTargetEnabled", checked).apply()
             updateIntervalControls(prefs.getBoolean("running", false))
         }
-        section(settingsContent, "Run Detection", "When enabled, Pacer automatically pauses when you stop and resumes when you start moving again.")
-        detectStopping = CheckBox(this).apply {
-            text = "Automatically pause when stopped"
-            setTextColor(primaryText)
-            styleChoice(this)
-            isChecked = prefs.getBoolean("detectStopping", true)
-            setOnCheckedChangeListener { _, checked ->
-                prefs.edit().putBoolean("detectStopping", checked).apply()
-            }
-        }
-        settingsContent.addView(detectStopping)
-        addSectionSpacing(detectStopping)
         section(settingsContent, "Run Updates", "Choose which run details are spoken. Drag the handle to change their announcement order.")
         announceTime = option("Run time", "announceTime")
         announceDistance = option("Distance", "announceDistance")
@@ -427,6 +427,17 @@ class MainActivity : Activity() {
         renderAnnouncementOrder()
         settingsContent.addView(announcementOrderContainer)
         addSectionSpacing(announcementOrderContainer)
+        settingsContent.addView(View(this).apply {
+            setBackgroundColor(mutedText)
+            alpha = 0.45f
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(1)
+            ).apply {
+                topMargin = dp(8)
+                bottomMargin = dp(8)
+            }
+        })
         distanceEnabled = CheckBox(this).apply {
             text = "Distance interval"
             setTextColor(primaryText)
