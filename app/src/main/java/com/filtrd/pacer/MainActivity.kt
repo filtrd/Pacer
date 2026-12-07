@@ -416,7 +416,6 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
         }
         renderAnnouncementOrder()
-        announcementOrderContainer.setPadding(dp(14), 0, dp(6), 0)
         runUpdatesContent.addView(announcementOrderContainer)
         addSectionSpacing(announcementOrderContainer)
         runUpdatesContent.addView(View(this).apply {
