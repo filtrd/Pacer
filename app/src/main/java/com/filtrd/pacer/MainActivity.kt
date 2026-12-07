@@ -684,6 +684,7 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER_VERTICAL
                 addView(check, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 value.gravity = Gravity.END or Gravity.CENTER_VERTICAL
+                value.setPadding(0, 0, dp(16), 0)
                 addView(value, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)))
             })
             addView(slider, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
