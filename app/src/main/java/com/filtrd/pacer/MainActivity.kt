@@ -241,10 +241,9 @@ class MainActivity : Activity() {
             setPadding(0, 0, 0, dp(16))
         }
         settingsContent.addView(settingsNotice)
-        section(settingsContent, "Appearance", "Choose between the light and dark app themes.")
+        val appearanceContent = section(settingsContent, "Appearance", "Choose between the light and dark app themes.")
         themeOptions = RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
-            setPadding(dp(14), 0, dp(6), 0)
             val light = RadioButton(this@MainActivity).apply {
                 text = "Light theme"
                 setTextColor(primaryText)
@@ -268,7 +267,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        settingsContent.addView(themeOptions)
+        appearanceContent.addView(themeOptions)
         val accentNames = linkedMapOf(
             "terracotta" to ("Terracotta" to Color.rgb(163, 101, 80)),
             "blue" to ("Blue" to Color.rgb(76, 120, 168)),
@@ -281,7 +280,6 @@ class MainActivity : Activity() {
         accentOptions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(dp(14), 0, dp(6), 0)
             accentNames.forEach { (key, option) ->
                 val (name, color) = option
                 val swatch = View(this@MainActivity).apply {
@@ -307,13 +305,12 @@ class MainActivity : Activity() {
                 })
             }
         }
-        settingsContent.addView(accentOptions)
+        appearanceContent.addView(accentOptions)
         addSectionSpacing(accentOptions)
-        section(settingsContent, "Other Settings", "Choose your distance units. Enable Auto pause to pause automatically when stopped.")
+        val otherSettingsContent = section(settingsContent, "Other Settings", "Choose your distance units. Enable Auto pause to pause automatically when stopped.")
         distanceUnit = prefs.getString("distanceUnit", "km") ?: "km"
         unitOptions = RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
-            setPadding(dp(14), 0, dp(6), 0)
             val km = RadioButton(this@MainActivity).apply { text = "Kilometres"; setTextColor(primaryText); id = View.generateViewId(); styleChoice(this) }
             val miles = RadioButton(this@MainActivity).apply { text = "Miles"; setTextColor(primaryText); id = View.generateViewId(); styleChoice(this) }
             addView(km, RadioGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -327,12 +324,12 @@ class MainActivity : Activity() {
                 updateUnitLabels()
             }
         }
-        settingsContent.addView(unitOptions)
+        otherSettingsContent.addView(unitOptions)
         addSectionSpacing(unitOptions)
         detectStopping = option("Auto pause", "detectStopping")
-        settingsContent.addView(switchRow(detectStopping))
+        otherSettingsContent.addView(switchRow(detectStopping))
         addSectionSpacing(detectStopping)
-        section(settingsContent, "Pace warnings", "Set your target pace and enable Pace warning to hear when your average pace moves away from this target.")
+        val paceWarningsContent = section(settingsContent, "Pace warnings", "Set your target pace and enable Pace warning to hear when your average pace moves away from this target.")
         val initialTarget = prefs.getInt("paceTargetSeconds", 330).coerceIn(180, 600)
         val pickerContext = android.view.ContextThemeWrapper(
             this,
@@ -372,9 +369,8 @@ class MainActivity : Activity() {
             addView(paceTargetSeconds, LinearLayout.LayoutParams(dp(76), dp(64)))
             addView(paceTargetUnit, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(12) })
         }
-        settingsContent.addView(LinearLayout(this).apply {
+        paceWarningsContent.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), 0, dp(6), 0)
             addView(pacePickers)
         }.also(::addSectionSpacing))
         paceTargetEnabled = option("Pace warning", "paceTargetEnabled")
@@ -399,12 +395,12 @@ class MainActivity : Activity() {
             override fun onStartTrackingTouch(seekBar: SeekBar?) {}
             override fun onStopTrackingTouch(seekBar: SeekBar?) {}
         })
-        settingsContent.addView(sliderRow(paceTargetEnabled, paceWarningSlider, paceWarningValue).also(::addSectionSpacing))
+        paceWarningsContent.addView(sliderRow(paceTargetEnabled, paceWarningSlider, paceWarningValue).also(::addSectionSpacing))
         paceTargetEnabled.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean("paceTargetEnabled", checked).apply()
             updateIntervalControls(prefs.getBoolean("running", false))
         }
-        section(settingsContent, "Run Updates", "Choose which run details are spoken. Drag the handle to change their announcement order.")
+        val runUpdatesContent = section(settingsContent, "Run Updates", "Choose which run details are spoken. Drag the handle to change their announcement order.")
         announceTime = option("Run time", "announceTime")
         announceDistance = option("Distance", "announceDistance")
         announcePace = option("Avg pace", "announcePace")
@@ -421,9 +417,9 @@ class MainActivity : Activity() {
         }
         renderAnnouncementOrder()
         announcementOrderContainer.setPadding(dp(14), 0, dp(6), 0)
-        settingsContent.addView(announcementOrderContainer)
+        runUpdatesContent.addView(announcementOrderContainer)
         addSectionSpacing(announcementOrderContainer)
-        settingsContent.addView(View(this).apply {
+        runUpdatesContent.addView(View(this).apply {
             setBackgroundColor(mutedText)
             alpha = 0.45f
             layoutParams = LinearLayout.LayoutParams(
@@ -454,7 +450,7 @@ class MainActivity : Activity() {
             override fun onStartTrackingTouch(seekBar: SeekBar?) {}
             override fun onStopTrackingTouch(seekBar: SeekBar?) {}
         })
-        settingsContent.addView(sliderRow(distanceEnabled, distanceSlider, distanceValue).also(::addSectionSpacing))
+        runUpdatesContent.addView(sliderRow(distanceEnabled, distanceSlider, distanceValue).also(::addSectionSpacing))
         distanceEnabled.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean("distanceEnabled", checked).apply()
             updateIntervalControls(prefs.getBoolean("running", false))
@@ -471,7 +467,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun section(root: LinearLayout, title: String, description: String) {
+    private fun section(root: LinearLayout, title: String, description: String): LinearLayout {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -482,7 +478,6 @@ class MainActivity : Activity() {
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply {
                 topMargin = dp(8)
-                bottomMargin = dp(8)
             }
         }
         header.addView(label(title.uppercase(java.util.Locale.ROOT), 12f, valueText).apply {
@@ -502,6 +497,11 @@ class MainActivity : Activity() {
             }
         }, LinearLayout.LayoutParams(dp(40), dp(40)))
         root.addView(header)
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), 0, dp(6), 0)
+            root.addView(this)
+        }
     }
 
     private fun showSettings(show: Boolean) {
@@ -634,7 +634,6 @@ class MainActivity : Activity() {
     private fun switchRow(check: CheckBox) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(14), 0, dp(6), 0)
         addView(check, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
         ))
@@ -694,7 +693,6 @@ class MainActivity : Activity() {
     private fun sliderRow(check: CheckBox, slider: SeekBar, value: TextView) =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), 0, dp(6), 0)
             addView(LinearLayout(this@MainActivity).apply {
                 gravity = Gravity.CENTER_VERTICAL
                 addView(LinearLayout(this@MainActivity).apply {
