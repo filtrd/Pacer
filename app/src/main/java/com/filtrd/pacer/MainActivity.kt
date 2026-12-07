@@ -22,7 +22,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.Button
-import android.widget.CheckBox
+import android.widget.Switch
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.LinearLayout
@@ -55,15 +55,15 @@ class MainActivity : Activity() {
     private val activeTrackColor get() = if (darkTheme) Color.rgb(83, 94, 99) else Color.rgb(210, 215, 217)
     private val dragHighlight get() = if (darkTheme) Color.rgb(73, 52, 45) else Color.rgb(248, 237, 232)
     private val sliderThumbColor get() = if (darkTheme) Color.rgb(143, 169, 184) else Color.rgb(83, 107, 120)
-    private lateinit var distanceEnabled: CheckBox
-    private lateinit var announceTime: CheckBox
-    private lateinit var announceDistance: CheckBox
-    private lateinit var announcePace: CheckBox
-    private lateinit var announceSplit: CheckBox
+    private lateinit var distanceEnabled: Switch
+    private lateinit var announceTime: Switch
+    private lateinit var announceDistance: Switch
+    private lateinit var announcePace: Switch
+    private lateinit var announceSplit: Switch
     private lateinit var announcementOrderContainer: LinearLayout
     private var announcementOrder = mutableListOf("time", "split", "distance", "pace")
-    private lateinit var paceTargetEnabled: CheckBox
-    private lateinit var detectStopping: CheckBox
+    private lateinit var paceTargetEnabled: Switch
+    private lateinit var detectStopping: Switch
     private lateinit var unitOptions: RadioGroup
     private lateinit var themeOptions: RadioGroup
     private lateinit var accentOptions: LinearLayout
@@ -327,10 +327,10 @@ class MainActivity : Activity() {
         }
         settingsContent.addView(unitOptions)
         addSectionSpacing(unitOptions)
-        detectStopping = CheckBox(this).apply {
+        detectStopping = Switch(this).apply {
             text = "Auto pause"
             setTextColor(primaryText)
-            styleChoice(this)
+            styleSwitch(this)
             isChecked = prefs.getBoolean("detectStopping", true)
             setOnCheckedChangeListener { _, checked ->
                 prefs.edit().putBoolean("detectStopping", checked).apply()
@@ -437,10 +437,10 @@ class MainActivity : Activity() {
                 bottomMargin = dp(8)
             }
         })
-        distanceEnabled = CheckBox(this).apply {
+        distanceEnabled = Switch(this).apply {
             text = "Distance interval"
             setTextColor(primaryText)
-            styleChoice(this)
+            styleSwitch(this)
             isChecked = prefs.getBoolean("distanceEnabled", true)
         }
         val savedDistance = (prefs.getString("distanceInterval", "1") ?: "1")
@@ -628,10 +628,10 @@ class MainActivity : Activity() {
     private fun formatInterval(seconds: Int): String =
         "%02d:%02d".format(java.util.Locale.US, seconds / 60, seconds % 60)
 
-    private fun option(text: String, key: String) = CheckBox(this).apply {
+    private fun option(text: String, key: String) = Switch(this).apply {
         this.text = text
         setTextColor(primaryText)
-        styleChoice(this)
+        styleSwitch(this)
         isChecked = prefs.getBoolean(key, true)
         setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean(key, checked).apply()
@@ -648,6 +648,16 @@ class MainActivity : Activity() {
         if (::paceTargetMinutes.isInitialized && ::paceTargetSeconds.isInitialized) {
             prefs.edit().putInt("paceTargetSeconds", selectedPaceTargetSeconds()).apply()
         }
+    }
+
+    private fun styleSwitch(view: Switch) {
+        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+        view.thumbTintList = android.content.res.ColorStateList(
+            states, intArrayOf(accentColor, mutedText)
+        )
+        view.trackTintList = android.content.res.ColorStateList(
+            states, intArrayOf(Color.argb(110, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor)), controlSurface)
+        )
     }
 
     private fun styleChoice(view: android.widget.CompoundButton) {
@@ -677,7 +687,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun sliderRow(check: CheckBox, slider: SeekBar, value: TextView) =
+    private fun sliderRow(check: Switch, slider: SeekBar, value: TextView) =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(LinearLayout(this@MainActivity).apply {
@@ -826,7 +836,7 @@ class MainActivity : Activity() {
         announceSplit.isEnabled = !running
         for (i in 0 until announcementOrderContainer.childCount) {
             val row = announcementOrderContainer.getChildAt(i) as? LinearLayout ?: continue
-            val check = row.getChildAt(0) as? CheckBox ?: continue
+            val check = row.getChildAt(0) as? Switch ?: continue
             val handle = row.getChildAt(1)
             check.isEnabled = !running
             check.setTextColor(if (running) mutedText else primaryText)
