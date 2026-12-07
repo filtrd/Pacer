@@ -327,16 +327,8 @@ class MainActivity : Activity() {
         }
         settingsContent.addView(unitOptions)
         addSectionSpacing(unitOptions)
-        detectStopping = Switch(this).apply {
-            text = "Auto pause"
-            setTextColor(primaryText)
-            styleSwitch(this)
-            isChecked = prefs.getBoolean("detectStopping", true)
-            setOnCheckedChangeListener { _, checked ->
-                prefs.edit().putBoolean("detectStopping", checked).apply()
-            }
-        }
-        settingsContent.addView(detectStopping)
+        detectStopping = option("Auto pause", "detectStopping")
+        settingsContent.addView(switchRow(detectStopping))
         addSectionSpacing(detectStopping)
         section(settingsContent, "Pace", "Set your target pace and enable Pace warning to hear when your average pace moves away from this target.")
         val initialTarget = prefs.getInt("paceTargetSeconds", 330).coerceIn(180, 600)
@@ -437,12 +429,7 @@ class MainActivity : Activity() {
                 bottomMargin = dp(8)
             }
         })
-        distanceEnabled = Switch(this).apply {
-            text = "Distance interval"
-            setTextColor(primaryText)
-            styleSwitch(this)
-            isChecked = prefs.getBoolean("distanceEnabled", true)
-        }
+        distanceEnabled = option("Distance interval", "distanceEnabled")
         val savedDistance = (prefs.getString("distanceInterval", "1") ?: "1")
             .toFloatOrNull()?.coerceIn(0.5f, 10f) ?: 1f
         val initialDistance = (kotlin.math.round(savedDistance * 2) / 2).coerceIn(0.5f, 10f)
@@ -533,6 +520,7 @@ class MainActivity : Activity() {
         announcementOrder.forEach { key ->
             val check = announcementCheck(key)
             (check.parent as? ViewGroup)?.removeView(check)
+            val title = label(check.tag as String, 16f, primaryText)
             val handle = label("⠿", 24f, secondaryText).apply {
                 gravity = Gravity.CENTER
                 contentDescription = "Drag to reorder"
@@ -540,7 +528,8 @@ class MainActivity : Activity() {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                addView(check, LinearLayout.LayoutParams(0, dp(48), 1f))
+                addView(title, LinearLayout.LayoutParams(0, dp(48), 1f))
+                addView(check, LinearLayout.LayoutParams(dp(56), dp(48)))
                 addView(handle, LinearLayout.LayoutParams(dp(48), dp(48)))
                 tag = key
             }
@@ -629,12 +618,26 @@ class MainActivity : Activity() {
         "%02d:%02d".format(java.util.Locale.US, seconds / 60, seconds % 60)
 
     private fun option(text: String, key: String) = Switch(this).apply {
-        this.text = text
-        setTextColor(primaryText)
+        tag = text
         styleSwitch(this)
         isChecked = prefs.getBoolean(key, true)
         setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean(key, checked).apply()
+        }
+    }
+
+    private fun switchRow(check: Switch) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        addView(label(check.tag as String, 16f, primaryText),
+            LinearLayout.LayoutParams(0, dp(48), 1f))
+        addView(check, LinearLayout.LayoutParams(dp(56), dp(48)))
+    }
+
+    private fun setSwitchEnabled(check: Switch, enabled: Boolean) {
+        check.isEnabled = enabled
+        (check.parent as? LinearLayout)?.getChildAt(0)?.let { title ->
+            (title as? TextView)?.setTextColor(if (enabled) primaryText else mutedText)
         }
     }
 
@@ -692,7 +695,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             addView(LinearLayout(this@MainActivity).apply {
                 gravity = Gravity.CENTER_VERTICAL
-                addView(check, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(switchRow(check), LinearLayout.LayoutParams(0, dp(48), 1f))
                 value.gravity = Gravity.END or Gravity.CENTER_VERTICAL
                 value.setPadding(0, 0, dp(16), 0)
                 addView(value, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)))
@@ -824,22 +827,17 @@ class MainActivity : Activity() {
         }
         runPrompt.text = if (running) "Just run" else "Ready?"
         distanceEnabled.isEnabled = !running
-        distanceEnabled.setTextColor(if (running) mutedText else primaryText)
+        setSwitchEnabled(distanceEnabled, !running)
         updateIntervalControls(running)
-        paceTargetEnabled.isEnabled = !running
-        paceTargetEnabled.setTextColor(if (running) mutedText else primaryText)
-        detectStopping.isEnabled = !running
-        detectStopping.setTextColor(if (running) mutedText else primaryText)
-        announceTime.isEnabled = !running
-        announceDistance.isEnabled = !running
-        announcePace.isEnabled = !running
-        announceSplit.isEnabled = !running
+        setSwitchEnabled(paceTargetEnabled, !running)
+        setSwitchEnabled(detectStopping, !running)
         for (i in 0 until announcementOrderContainer.childCount) {
             val row = announcementOrderContainer.getChildAt(i) as? LinearLayout ?: continue
-            val check = row.getChildAt(0) as? Switch ?: continue
-            val handle = row.getChildAt(1)
+            val title = row.getChildAt(0) as? TextView ?: continue
+            val check = row.getChildAt(1) as? Switch ?: continue
+            val handle = row.getChildAt(2)
             check.isEnabled = !running
-            check.setTextColor(if (running) mutedText else primaryText)
+            title.setTextColor(if (running) mutedText else primaryText)
             handle.isEnabled = !running
             (handle as? TextView)?.setTextColor(if (running) mutedText else secondaryText)
         }
