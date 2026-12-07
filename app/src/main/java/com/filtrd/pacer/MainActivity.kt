@@ -483,7 +483,7 @@ class MainActivity : Activity() {
             letterSpacing = 0.08f
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         header.addView(label("ⓘ", 20f, secondaryText).apply {
-            gravity = Gravity.CENTER
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
             contentDescription = "About $title"
             isClickable = true
             isFocusable = true
