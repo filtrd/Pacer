@@ -491,7 +491,7 @@ class MainActivity : Activity() {
         root.addView(header)
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, 0, 0, 0)
+            setPadding(0, dp(8), 0, dp(8))
             root.addView(this)
         }
     }
