@@ -493,7 +493,7 @@ class MainActivity : Activity() {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply {
-                topMargin = dp(Spacing.LG)
+                topMargin = 0
                 bottomMargin = dp(Spacing.SM)
             }
         }
