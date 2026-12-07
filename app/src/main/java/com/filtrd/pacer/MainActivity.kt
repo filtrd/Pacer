@@ -330,7 +330,7 @@ class MainActivity : Activity() {
         detectStopping = option("Auto pause", "detectStopping")
         settingsContent.addView(switchRow(detectStopping))
         addSectionSpacing(detectStopping)
-        section(settingsContent, "Pace", "Set your target pace and enable Pace warning to hear when your average pace moves away from this target.")
+        section(settingsContent, "Pace warnings", "Set your target pace and enable Pace warning to hear when your average pace moves away from this target.")
         val initialTarget = prefs.getInt("paceTargetSeconds", 330).coerceIn(180, 600)
         val pickerContext = android.view.ContextThemeWrapper(
             this,
@@ -364,6 +364,7 @@ class MainActivity : Activity() {
         val pacePickers = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            addView(label("Pace", 14f, secondaryText), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(8) })
             addView(paceTargetMinutes, LinearLayout.LayoutParams(dp(76), dp(64)))
             addView(label(":", 22f, primaryText).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(dp(20), ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(paceTargetSeconds, LinearLayout.LayoutParams(dp(76), dp(64)))
