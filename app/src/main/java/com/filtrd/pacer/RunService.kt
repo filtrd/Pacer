@@ -83,7 +83,7 @@ class RunService : Service(), LocationListener {
     private var autoPaused = false
     private var stationarySince = 0L
     private var paceTargetSeconds = 330
-    private var lastPaceStatus = 0
+    private var currentSpeedMetresPerSecond = 0f
     private var pendingPaceWarning: String? = null
     private var nextPaceWarning = 0L
     private var nextDistance = 0.0
@@ -191,7 +191,7 @@ class RunService : Service(), LocationListener {
         nextSplitDistance = distanceUnitMetres()
         lastSplitElapsed = 0L
         pendingSplitAnnouncements.clear()
-        lastPaceStatus = 0
+        currentSpeedMetresPerSecond = 0f
         pendingPaceWarning = null
         lastLocation = null
         lastLocationElapsed = 0L
@@ -237,6 +237,7 @@ class RunService : Service(), LocationListener {
         paused = false
         lastLocation = null
         lastLocationElapsed = elapsedBeforePause
+        currentSpeedMetresPerSecond = 0f
         stationarySince = 0L
         autoPaused = false
         requestLocations()
@@ -273,6 +274,7 @@ class RunService : Service(), LocationListener {
         val speed = locationSpeed(location, previous)
         val currentElapsed = elapsed()
         if (updateMovementState(location, speed, currentElapsed) || !running) return
+        currentSpeedMetresPerSecond = speed
         trackDistance(location, previous, currentElapsed)
         checkAnnouncements()
         updateNotification()
@@ -397,32 +399,16 @@ class RunService : Service(), LocationListener {
     }
 
     private fun checkPaceTarget() {
-        if (!paceTargetEnabled || distance <= MIN_DISTANCE_FOR_PACE_METRES) return
-        val paceSeconds = metrics().paceSeconds
-        val status = when (lastPaceStatus) {
-            -1 -> when {
-                paceSeconds >= paceTargetSeconds + 5 -> 1
-                paceSeconds >= paceTargetSeconds - 5 -> 0
-                else -> -1
-            }
-            1 -> when {
-                paceSeconds <= paceTargetSeconds - 5 -> -1
-                paceSeconds <= paceTargetSeconds + 5 -> 0
-                else -> 1
-            }
-            else -> when {
-                paceSeconds < paceTargetSeconds - 10 -> -1
-                paceSeconds > paceTargetSeconds + 10 -> 1
-                else -> 0
-            }
+        pendingPaceWarning = null
+        if (!paceTargetEnabled || distance <= MIN_DISTANCE_FOR_PACE_METRES ||
+            currentSpeedMetresPerSecond <= 0f) return
+        val paceSeconds = distanceUnitMetres() / currentSpeedMetresPerSecond
+        val difference = kotlin.math.abs(paceSeconds - paceTargetSeconds).toInt()
+        pendingPaceWarning = when {
+            difference == 0 -> "On target."
+            paceSeconds < paceTargetSeconds -> "$difference seconds faster."
+            else -> "$difference seconds slower."
         }
-        if (lastPaceStatus == 0 && status != 0) {
-            val difference = kotlin.math.abs(paceSeconds - paceTargetSeconds).toInt()
-            val direction = if (status < 0) "faster" else "slower"
-            val message = "$difference seconds $direction."
-            pendingPaceWarning = message
-        }
-        lastPaceStatus = status
     }
 
     private fun speakStatus(message: String, utteranceId: String = "pacer_status") {
