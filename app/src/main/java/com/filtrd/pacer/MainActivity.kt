@@ -629,16 +629,14 @@ class MainActivity : Activity() {
     private fun switchRow(check: CheckBox) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        addView(check, LinearLayout.LayoutParams(dp(56), dp(48)))
-        addView(label(check.tag as String, 16f, primaryText),
-            LinearLayout.LayoutParams(0, dp(48), 1f))
+        addView(check, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
+        ))
     }
 
     private fun setSwitchEnabled(check: CheckBox, enabled: Boolean) {
         check.isEnabled = enabled
-        (check.parent as? LinearLayout)?.getChildAt(1)?.let { title ->
-            (title as? TextView)?.setTextColor(if (enabled) primaryText else mutedText)
-        }
+        check.setTextColor(if (enabled) primaryText else mutedText)
     }
 
     private fun styleNumberPicker(picker: NumberPicker) {
@@ -653,13 +651,10 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun styleSwitch(view: CheckBox) {
-        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
-        view.thumbTintList = android.content.res.ColorStateList(
-            states, intArrayOf(accentColor, mutedText)
-        )
-        view.trackTintList = android.content.res.ColorStateList(
-            states, intArrayOf(Color.argb(110, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor)), controlSurface)
+    private fun styleCheckBox(view: CheckBox) {
+        view.buttonTintList = android.content.res.ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+            intArrayOf(accentColor, mutedText)
         )
     }
 
