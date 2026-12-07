@@ -405,7 +405,7 @@ class RunService : Service(), LocationListener {
                 else -> 0
             }
         }
-        if (status != 0 && status != lastPaceStatus) {
+        if (lastPaceStatus == 0 && status != 0) {
             val difference = kotlin.math.abs(paceSeconds - paceTargetSeconds).toInt()
             val direction = if (status < 0) "faster" else "slower"
             val message = "$difference seconds $direction."
