@@ -498,7 +498,7 @@ class MainActivity : Activity() {
             (check.parent as? ViewGroup)?.removeView(check)
             val handle = label("⠿", 24f, secondaryText).apply {
                 gravity = Gravity.END or Gravity.CENTER_VERTICAL
-                setPadding(0, 0, dp(Spacing.XXS), 0)
+                setPadding(0, 0, dp(Spacing.XS), 0)
                 contentDescription = "Drag to reorder"
             }
             val row = LinearLayout(this).apply {
