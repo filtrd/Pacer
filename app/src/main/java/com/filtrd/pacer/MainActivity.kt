@@ -169,7 +169,7 @@ class MainActivity : Activity() {
                 imageTintList = android.content.res.ColorStateList.valueOf(primaryText)
                 background = null
                 contentDescription = "Settings"
-                setPadding(dp(12), dp(12), dp(12), dp(12))
+                setPadding(dp(Spacing.MD), dp(Spacing.MD), dp(Spacing.MD), dp(Spacing.MD))
                 setOnClickListener { showSettings(!showingSettings) }
             }
             addView(pageButton, LinearLayout.LayoutParams(dp(48), dp(48)))
@@ -185,7 +185,7 @@ class MainActivity : Activity() {
         buildSettingsScreen()
         root.addView(stopButton, LinearLayout.LayoutParams(dp(150), dp(64)).apply {
             gravity = Gravity.CENTER_HORIZONTAL
-            bottomMargin = dp(8)
+            bottomMargin = dp(Spacing.SM)
         })
 
         startButton.setOnClickListener {
@@ -490,7 +490,8 @@ class MainActivity : Activity() {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply {
-                topMargin = dp(8)
+                topMargin = dp(Spacing.LG)
+                bottomMargin = dp(Spacing.SM)
             }
         }
         header.addView(label(title.uppercase(java.util.Locale.ROOT), 12f, valueText).apply {
