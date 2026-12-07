@@ -375,16 +375,16 @@ class MainActivity : Activity() {
         paceTargetUnit = label(paceUnit(), 14f, secondaryText)
         val pacePickers = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = Gravity.CENTER
             addView(label("Pace", 14f, secondaryText), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(Spacing.SM) })
             addView(paceTargetMinutes, LinearLayout.LayoutParams(dp(76), dp(112)))
             addView(label(":", 22f, primaryText).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(dp(20), ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(paceTargetSeconds, LinearLayout.LayoutParams(dp(76), dp(112)))
-            addView(paceTargetUnit, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(Spacing.MD) })
+            addView(paceTargetUnit, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(Spacing.MD) })
         }
         paceWarningsContent.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(pacePickers)
+            addView(pacePickers, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         })
         paceTargetEnabled = option("Pace warning", "paceTargetEnabled")
         val initialPaceWarningSeconds = ((prefs.getString("paceWarningInterval", prefs.getString("timeInterval", "05:00")) ?: "05:00")
