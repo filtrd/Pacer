@@ -293,7 +293,6 @@ class MainActivity : Activity() {
         accentOptions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            minimumHeight = dp(48)
             accentNames.forEach { (key, option) ->
                 val (name, color) = option
                 val swatch = View(this@MainActivity).apply {
@@ -321,6 +320,9 @@ class MainActivity : Activity() {
         }
         appearanceContent.addView(accentOptions)
         addSectionSpacing(accentOptions)
+        accentOptions.layoutParams = (accentOptions.layoutParams as LinearLayout.LayoutParams).apply {
+            height = dp(48)
+        }
         val otherSettingsContent = section(settingsContent, "Other Settings", "Choose your distance units. Enable Auto pause to pause automatically when stopped.")
         distanceUnit = prefs.getString("distanceUnit", "km") ?: "km"
         unitOptions = RadioGroup(this).apply {
