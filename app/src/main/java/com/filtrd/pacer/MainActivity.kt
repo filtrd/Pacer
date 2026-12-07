@@ -100,7 +100,8 @@ class MainActivity : Activity() {
             override fun onReceive(context: Context, intent: Intent) {
                 if (intent.action == RunService.ACTION_STATE) {
                     val running = intent.getBooleanExtra("running", false)
-                    updateButtons(running)
+                    val paused = intent.getBooleanExtra("paused", false)
+                    updateButtons(running, paused)
                 }
             }
         }
@@ -129,7 +130,7 @@ class MainActivity : Activity() {
             @Suppress("DEPRECATION")
             registerReceiver(receiver, filter)
         }
-        updateButtons(prefs.getBoolean("running", false))
+        updateButtons(prefs.getBoolean("running", false), prefs.getBoolean("paused", false))
     }
 
     override fun onStop() {
@@ -793,7 +794,7 @@ class MainActivity : Activity() {
         distanceValue.setTextColor(if (distanceActive) valueText else mutedText)
     }
 
-    private fun updateButtons(running: Boolean) {
+    private fun updateButtons(running: Boolean, paused: Boolean) {
         settingsNotice.visibility = if (running) View.VISIBLE else View.GONE
         startButton.text = when {
             running && !paused -> "Pause"
