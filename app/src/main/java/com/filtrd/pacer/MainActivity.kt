@@ -246,7 +246,7 @@ class MainActivity : Activity() {
         settingsPanel.addView(settingsContent)
         settingsContent.addView(label("SETTINGS", 12f, secondaryText).apply {
             letterSpacing = 0.18f
-            setPadding(0, 0, 0, dp(8))
+            setPadding(0, 0, 0, dp(16))
         })
         settingsNotice = label("Settings cannot be changed while a run is in progress.", 13f, accentColor).apply {
             visibility = View.GONE
