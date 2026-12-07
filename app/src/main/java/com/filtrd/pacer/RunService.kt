@@ -83,6 +83,7 @@ class RunService : Service(), LocationListener {
     private var stationarySince = 0L
     private var paceTargetSeconds = 330
     private var lastPaceStatus = 0
+    private var pendingPaceWarning: String? = null
     private var nextTime = 0L
     private var nextDistance = 0.0
     private var nextSplitDistance = 0.0
@@ -188,6 +189,7 @@ class RunService : Service(), LocationListener {
         lastSplitElapsed = 0L
         pendingSplitAnnouncements.clear()
         lastPaceStatus = 0
+        pendingPaceWarning = null
         lastLocation = null
         lastLocationElapsed = 0L
         stationarySince = 0L
@@ -409,8 +411,7 @@ class RunService : Service(), LocationListener {
             val difference = kotlin.math.abs(paceSeconds - paceTargetSeconds).toInt()
             val direction = if (status < 0) "faster" else "slower"
             val message = "$difference seconds $direction."
-            audioManager.requestAudioFocus(audioFocusRequest)
-            tts?.speak(message, TextToSpeech.QUEUE_ADD, null, "pace_warning")
+            pendingPaceWarning = message
         }
         lastPaceStatus = status
     }
@@ -442,11 +443,13 @@ class RunService : Service(), LocationListener {
             } else null
         )
         announcementOrder.forEach { key -> announcements[key]?.let { parts.add(it) } }
+        pendingPaceWarning?.let { parts.add("Pace warning: $it") }
         if (parts.isNotEmpty()) {
             audioManager.requestAudioFocus(audioFocusRequest)
             tts?.speak(parts.joinToString(". ") + ".",
                 TextToSpeech.QUEUE_FLUSH, null, "pacer_update")
             pendingSplitAnnouncements.clear()
+            pendingPaceWarning = null
         }
     }
 
