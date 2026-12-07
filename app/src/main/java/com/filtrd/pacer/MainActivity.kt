@@ -470,7 +470,7 @@ class MainActivity : Activity() {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(4), dp(6), dp(4))
+            setPadding(dp(14), dp(4), dp(14), dp(4))
             background = rounded(controlSurface, 12)
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -498,7 +498,7 @@ class MainActivity : Activity() {
         root.addView(header)
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), 0, dp(6), 0)
+            setPadding(dp(14), 0, dp(14), 0)
             root.addView(this)
         }
     }
