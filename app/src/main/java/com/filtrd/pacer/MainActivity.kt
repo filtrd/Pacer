@@ -364,17 +364,6 @@ class MainActivity : Activity() {
             descendantFocusability = NumberPicker.FOCUS_BLOCK_DESCENDANTS
         }
         paceTargetSeconds.maxValue = if (paceTargetMinutes.value == 10) 0 else 59
-        listOf(paceTargetMinutes, paceTargetSeconds).forEach { picker ->
-            picker.setOnTouchListener { view, event ->
-                when (event.action) {
-                    MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE ->
-                        view.parent?.requestDisallowInterceptTouchEvent(true)
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
-                        view.parent?.requestDisallowInterceptTouchEvent(false)
-                }
-                false
-            }
-        }
         styleNumberPicker(paceTargetMinutes)
         styleNumberPicker(paceTargetSeconds)
         paceTargetMinutes.setOnValueChangedListener { _, _, value ->
@@ -388,9 +377,9 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             addView(label("Pace", 14f, secondaryText), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(Spacing.SM) })
-            addView(paceTargetMinutes, LinearLayout.LayoutParams(dp(76), dp(64)))
+            addView(paceTargetMinutes, LinearLayout.LayoutParams(dp(76), dp(112)))
             addView(label(":", 22f, primaryText).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(dp(20), ViewGroup.LayoutParams.WRAP_CONTENT))
-            addView(paceTargetSeconds, LinearLayout.LayoutParams(dp(76), dp(64)))
+            addView(paceTargetSeconds, LinearLayout.LayoutParams(dp(76), dp(112)))
             addView(paceTargetUnit, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(Spacing.MD) })
         }
         paceWarningsContent.addView(LinearLayout(this).apply {
