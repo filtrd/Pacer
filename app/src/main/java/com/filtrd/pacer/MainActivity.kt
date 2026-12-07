@@ -301,8 +301,8 @@ class MainActivity : Activity() {
             orientation = RadioGroup.HORIZONTAL
             val km = RadioButton(this@MainActivity).apply { text = "Kilometres"; setTextColor(primaryText); id = View.generateViewId(); styleChoice(this) }
             val miles = RadioButton(this@MainActivity).apply { text = "Miles"; setTextColor(primaryText); id = View.generateViewId(); styleChoice(this) }
-            addView(km, RadioGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            addView(miles)
+            addView(km, RadioGroup.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(miles, RadioGroup.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             check(if (distanceUnit == "miles") miles.id else km.id)
             setOnCheckedChangeListener { _, checkedId ->
                 distanceUnit = if (checkedId == miles.id) "miles" else "km"
@@ -310,7 +310,7 @@ class MainActivity : Activity() {
                 updateUnitLabels()
             }
         }
-        otherSettingsContent.addView(unitOptions)
+        otherSettingsContent.addView(unitOptions, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         detectStopping = option("Auto pause", "detectStopping")
         val autoPauseRow = switchRow(detectStopping)
         otherSettingsContent.addView(autoPauseRow)
