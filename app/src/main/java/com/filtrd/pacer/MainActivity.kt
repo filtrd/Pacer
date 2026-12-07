@@ -22,7 +22,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.Button
-import android.widget.Switch
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.LinearLayout
@@ -55,15 +55,15 @@ class MainActivity : Activity() {
     private val activeTrackColor get() = if (darkTheme) Color.rgb(83, 94, 99) else Color.rgb(210, 215, 217)
     private val dragHighlight get() = if (darkTheme) Color.rgb(73, 52, 45) else Color.rgb(248, 237, 232)
     private val sliderThumbColor get() = if (darkTheme) Color.rgb(143, 169, 184) else Color.rgb(83, 107, 120)
-    private lateinit var distanceEnabled: Switch
-    private lateinit var announceTime: Switch
-    private lateinit var announceDistance: Switch
-    private lateinit var announcePace: Switch
-    private lateinit var announceSplit: Switch
+    private lateinit var distanceEnabled: CheckBox
+    private lateinit var announceTime: CheckBox
+    private lateinit var announceDistance: CheckBox
+    private lateinit var announcePace: CheckBox
+    private lateinit var announceSplit: CheckBox
     private lateinit var announcementOrderContainer: LinearLayout
     private var announcementOrder = mutableListOf("time", "split", "distance", "pace")
-    private lateinit var paceTargetEnabled: Switch
-    private lateinit var detectStopping: Switch
+    private lateinit var paceTargetEnabled: CheckBox
+    private lateinit var detectStopping: CheckBox
     private lateinit var unitOptions: RadioGroup
     private lateinit var themeOptions: RadioGroup
     private lateinit var accentOptions: LinearLayout
@@ -520,7 +520,6 @@ class MainActivity : Activity() {
         announcementOrder.forEach { key ->
             val check = announcementCheck(key)
             (check.parent as? ViewGroup)?.removeView(check)
-            val title = label(check.tag as String, 16f, primaryText)
             val handle = label("⠿", 24f, secondaryText).apply {
                 gravity = Gravity.CENTER
                 contentDescription = "Drag to reorder"
@@ -528,8 +527,7 @@ class MainActivity : Activity() {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                addView(check, LinearLayout.LayoutParams(dp(56), dp(48)))
-                addView(title, LinearLayout.LayoutParams(0, dp(48), 1f))
+                addView(check, LinearLayout.LayoutParams(0, dp(48), 1f))
                 addView(handle, LinearLayout.LayoutParams(dp(48), dp(48)))
                 tag = key
             }
@@ -617,16 +615,18 @@ class MainActivity : Activity() {
     private fun formatInterval(seconds: Int): String =
         "%02d:%02d".format(java.util.Locale.US, seconds / 60, seconds % 60)
 
-    private fun option(text: String, key: String) = Switch(this).apply {
+    private fun option(text: String, key: String) = CheckBox(this).apply {
         tag = text
-        styleSwitch(this)
+        this.text = text
+        setTextColor(primaryText)
+        styleCheckBox(this)
         isChecked = prefs.getBoolean(key, true)
         setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean(key, checked).apply()
         }
     }
 
-    private fun switchRow(check: Switch) = LinearLayout(this).apply {
+    private fun switchRow(check: CheckBox) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         addView(check, LinearLayout.LayoutParams(dp(56), dp(48)))
@@ -634,7 +634,7 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(0, dp(48), 1f))
     }
 
-    private fun setSwitchEnabled(check: Switch, enabled: Boolean) {
+    private fun setSwitchEnabled(check: CheckBox, enabled: Boolean) {
         check.isEnabled = enabled
         (check.parent as? LinearLayout)?.getChildAt(1)?.let { title ->
             (title as? TextView)?.setTextColor(if (enabled) primaryText else mutedText)
@@ -653,7 +653,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun styleSwitch(view: Switch) {
+    private fun styleSwitch(view: CheckBox) {
         val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
         view.thumbTintList = android.content.res.ColorStateList(
             states, intArrayOf(accentColor, mutedText)
@@ -690,7 +690,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun sliderRow(check: Switch, slider: SeekBar, value: TextView) =
+    private fun sliderRow(check: CheckBox, slider: SeekBar, value: TextView) =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(LinearLayout(this@MainActivity).apply {
@@ -833,11 +833,10 @@ class MainActivity : Activity() {
         setSwitchEnabled(detectStopping, !running)
         for (i in 0 until announcementOrderContainer.childCount) {
             val row = announcementOrderContainer.getChildAt(i) as? LinearLayout ?: continue
-            val check = row.getChildAt(0) as? Switch ?: continue
-            val title = row.getChildAt(1) as? TextView ?: continue
-            val handle = row.getChildAt(2)
+            val check = row.getChildAt(0) as? CheckBox ?: continue
+            val handle = row.getChildAt(1)
             check.isEnabled = !running
-            title.setTextColor(if (running) mutedText else primaryText)
+            check.setTextColor(if (running) mutedText else primaryText)
             handle.isEnabled = !running
             (handle as? TextView)?.setTextColor(if (running) mutedText else secondaryText)
         }
