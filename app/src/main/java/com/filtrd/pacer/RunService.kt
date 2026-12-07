@@ -60,6 +60,7 @@ class RunService : Service(), LocationListener {
     private lateinit var audioManager: AudioManager
     private lateinit var audioFocusRequest: AudioFocusRequest
     private var ttsReady = false
+    private var audioFocusHeld = false
     private val pendingStatusMessages = mutableListOf<Pair<String, String>>()
     private var sessionActive = false
     private var stopAfterEndAnnouncement = false
@@ -129,9 +130,12 @@ class RunService : Service(), LocationListener {
                         abandonAudioFocus()
                         if (utteranceId == "pacer_run_ended" && stopAfterEndAnnouncement) stopSelf()
                     }
+                    override fun onStop(utteranceId: String?, interrupted: Boolean) {
+                        abandonAudioFocus()
+                    }
                 })
                 pendingStatusMessages.toList().forEachIndexed { index, (message, utteranceId) ->
-                    audioManager.requestAudioFocus(audioFocusRequest)
+                    requestAudioFocus()
                     tts?.speak(message, if (index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, utteranceId)
                 }
                 pendingStatusMessages.clear()
@@ -426,7 +430,7 @@ class RunService : Service(), LocationListener {
             pendingStatusMessages.add(message to utteranceId)
             return
         }
-        audioManager.requestAudioFocus(audioFocusRequest)
+        requestAudioFocus()
         tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
     }
 
@@ -454,7 +458,7 @@ class RunService : Service(), LocationListener {
             pendingPaceWarning?.let { parts.add("Pace warning: $it") }
         }
         if (parts.isNotEmpty()) {
-            audioManager.requestAudioFocus(audioFocusRequest)
+            requestAudioFocus()
             tts?.speak(parts.joinToString(". ") + ".",
                 TextToSpeech.QUEUE_FLUSH, null, "pacer_update")
             if (includeRunUpdates) pendingSplitAnnouncements.clear()
@@ -464,8 +468,16 @@ class RunService : Service(), LocationListener {
 
     private fun distanceUnitMetres() = if (distanceMiles) 1609.344 else 1000.0
 
+    private fun requestAudioFocus() {
+        if (audioFocusHeld) return
+        audioFocusHeld = audioManager.requestAudioFocus(audioFocusRequest) ==
+            AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+    }
+
     private fun abandonAudioFocus() {
+        if (!audioFocusHeld) return
         audioManager.abandonAudioFocusRequest(audioFocusRequest)
+        audioFocusHeld = false
     }
 
     private fun updateNotification() {
