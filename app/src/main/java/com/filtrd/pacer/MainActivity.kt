@@ -280,7 +280,6 @@ class MainActivity : Activity() {
             }
         }
         appearanceContent.addView(themeOptions)
-        addSectionSpacing(themeOptions)
         val accentNames = linkedMapOf(
             "terracotta" to ("Terracotta" to Color.rgb(163, 101, 80)),
             "blue" to ("Blue" to Color.rgb(76, 120, 168)),
@@ -319,7 +318,6 @@ class MainActivity : Activity() {
             }
         }
         appearanceContent.addView(accentOptions)
-        addSectionSpacing(accentOptions)
         accentOptions.layoutParams = (accentOptions.layoutParams as LinearLayout.LayoutParams).apply {
             height = dp(48)
         }
@@ -341,11 +339,9 @@ class MainActivity : Activity() {
             }
         }
         otherSettingsContent.addView(unitOptions)
-        addSectionSpacing(unitOptions)
         detectStopping = option("Auto pause", "detectStopping")
         val autoPauseRow = switchRow(detectStopping)
         otherSettingsContent.addView(autoPauseRow)
-        addSectionSpacing(autoPauseRow)
         val paceWarningsContent = section(settingsContent, "Pace warnings", "Set your target pace and enable Pace warning to hear when your average pace moves away from this target.")
         val initialTarget = prefs.getInt("paceTargetSeconds", 330).coerceIn(180, 600)
         val pickerContext = android.view.ContextThemeWrapper(
@@ -389,7 +385,7 @@ class MainActivity : Activity() {
         paceWarningsContent.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(pacePickers)
-        }.also(::addSectionSpacing))
+        })
         paceTargetEnabled = option("Pace warning", "paceTargetEnabled")
         val initialPaceWarningSeconds = ((prefs.getString("paceWarningInterval", prefs.getString("timeInterval", "05:00")) ?: "05:00")
             .split(":").let { parts ->
@@ -412,7 +408,7 @@ class MainActivity : Activity() {
             override fun onStartTrackingTouch(seekBar: SeekBar?) {}
             override fun onStopTrackingTouch(seekBar: SeekBar?) {}
         })
-        paceWarningsContent.addView(sliderRow(paceTargetEnabled, paceWarningSlider, paceWarningValue).also(::addSectionSpacing))
+        paceWarningsContent.addView(sliderRow(paceTargetEnabled, paceWarningSlider, paceWarningValue))
         paceTargetEnabled.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean("paceTargetEnabled", checked).apply()
             updateIntervalControls(prefs.getBoolean("running", false))
@@ -434,17 +430,13 @@ class MainActivity : Activity() {
         }
         renderAnnouncementOrder()
         runUpdatesContent.addView(announcementOrderContainer)
-        addSectionSpacing(announcementOrderContainer)
         runUpdatesContent.addView(View(this).apply {
             setBackgroundColor(mutedText)
             alpha = 0.45f
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 dp(1)
-            ).apply {
-                topMargin = dp(Spacing.SM)
-                bottomMargin = dp(Spacing.SM)
-            }
+            )
         })
         distanceEnabled = option("Distance interval", "distanceEnabled")
         val savedDistance = (prefs.getString("distanceInterval", "1") ?: "1")
@@ -466,7 +458,7 @@ class MainActivity : Activity() {
             override fun onStartTrackingTouch(seekBar: SeekBar?) {}
             override fun onStopTrackingTouch(seekBar: SeekBar?) {}
         })
-        runUpdatesContent.addView(sliderRow(distanceEnabled, distanceSlider, distanceValue).also(::addSectionSpacing))
+        runUpdatesContent.addView(sliderRow(distanceEnabled, distanceSlider, distanceValue))
         distanceEnabled.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean("distanceEnabled", checked).apply()
             updateIntervalControls(prefs.getBoolean("running", false))
@@ -476,12 +468,6 @@ class MainActivity : Activity() {
         settingsContent.addView(space(Spacing.XL))
     }
 
-     private fun addSectionSpacing(view: View) {
-        view.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(Spacing.XS)
-            bottomMargin = dp(Spacing.XS)
-        }
-    }
 
     private fun section(root: LinearLayout, title: String, description: String): LinearLayout {
         val header = LinearLayout(this).apply {
@@ -516,7 +502,7 @@ class MainActivity : Activity() {
         root.addView(header)
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(Spacing.CONTENT_INSET), 0, dp(Spacing.CONTENT_INSET), 0)
+            setPadding(dp(Spacing.CONTENT_INSET), dp(Spacing.CONTENT_INSET), dp(Spacing.CONTENT_INSET), dp(Spacing.CONTENT_INSET))
             root.addView(this)
         }
     }
