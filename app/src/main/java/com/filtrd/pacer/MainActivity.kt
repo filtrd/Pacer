@@ -616,7 +616,7 @@ class MainActivity : Activity() {
     private fun formatDistanceInterval(value: Float) =
         "%.1f %s".format(java.util.Locale.US, value, if (distanceUnit == "miles") "miles" else "km")
 
-    private fun formatTimeInterval(seconds: Int) = formatInterval(seconds)
+    private fun formatTimeInterval(seconds: Int) = "${formatInterval(seconds)} min"
 
     private fun updateUnitLabels() {
         distanceValue.text = formatDistanceInterval((distanceSlider.progress + 1) / 2f)
