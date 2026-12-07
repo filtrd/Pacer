@@ -308,7 +308,7 @@ class MainActivity : Activity() {
         settingsContent.addView(accentOptions)
         addSectionSpacing(accentOptions)
         (accentOptions.layoutParams as LinearLayout.LayoutParams).topMargin = dp(16)
-        section(settingsContent, "Other Settings", "Choose your distance units and whether Pacer automatically pauses when you stop.")
+        section(settingsContent, "Other Settings", "Choose your distance units. Enable Auto pause to pause automatically when stopped.")
         distanceUnit = prefs.getString("distanceUnit", "km") ?: "km"
         unitOptions = RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
@@ -328,7 +328,7 @@ class MainActivity : Activity() {
         settingsContent.addView(unitOptions)
         addSectionSpacing(unitOptions)
         detectStopping = CheckBox(this).apply {
-            text = "Automatically pause when stopped"
+            text = "Auto pause"
             setTextColor(primaryText)
             styleChoice(this)
             isChecked = prefs.getBoolean("detectStopping", true)
