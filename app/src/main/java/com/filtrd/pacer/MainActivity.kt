@@ -364,9 +364,9 @@ class MainActivity : Activity() {
         val pacePickers = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            addView(paceTargetMinutes, LinearLayout.LayoutParams(dp(76), dp(112)))
+            addView(paceTargetMinutes, LinearLayout.LayoutParams(dp(76), dp(64)))
             addView(label(":", 22f, primaryText).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(dp(20), ViewGroup.LayoutParams.WRAP_CONTENT))
-            addView(paceTargetSeconds, LinearLayout.LayoutParams(dp(76), dp(112)))
+            addView(paceTargetSeconds, LinearLayout.LayoutParams(dp(76), dp(64)))
             addView(paceTargetUnit, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(12) })
         }
         settingsContent.addView(LinearLayout(this).apply {
