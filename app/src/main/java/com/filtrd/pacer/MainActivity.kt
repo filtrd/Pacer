@@ -623,6 +623,7 @@ class MainActivity : Activity() {
         tag = text
         this.text = text
         setTextColor(primaryText)
+        setPadding(0, paddingTop, paddingRight, paddingBottom)
         styleCheckBox(this)
         isChecked = prefs.getBoolean(key, true)
         setOnCheckedChangeListener { _, checked ->
@@ -703,7 +704,7 @@ class MainActivity : Activity() {
                 value.setPadding(0, 0, 0, 0)
                 addView(value, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)))
             })
-            slider.setPadding(0, slider.paddingTop, 0, slider.paddingBottom)
+            slider.setPadding(slider.thumbOffset, slider.paddingTop, slider.thumbOffset, slider.paddingBottom)
             addView(slider, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
         }
 
