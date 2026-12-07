@@ -57,7 +57,7 @@ class MainActivity : Activity() {
             "rose" -> Color.rgb(184, 105, 120)
             else -> Color.rgb(163, 101, 80)
         }
-    private val darkTheme get() = prefs.getBoolean("darkTheme", false)
+    private val darkTheme get() = true
     private val pageBackground get() = if (darkTheme) Color.rgb(23, 26, 28) else Color.WHITE
     private val primaryText get() = if (darkTheme) Color.rgb(239, 235, 231) else Color.rgb(45, 50, 52)
     private val secondaryText get() = if (darkTheme) Color.rgb(164, 177, 182) else Color.rgb(90, 105, 108)
@@ -77,7 +77,6 @@ class MainActivity : Activity() {
     private lateinit var paceTargetEnabled: CheckBox
     private lateinit var detectStopping: CheckBox
     private lateinit var unitOptions: RadioGroup
-    private lateinit var themeOptions: RadioGroup
     private lateinit var accentOptions: LinearLayout
     private var distanceUnit = "km"
     private lateinit var paceWarningSlider: SeekBar
@@ -253,33 +252,7 @@ class MainActivity : Activity() {
             setPadding(0, 0, 0, 0)
         }
         settingsContent.addView(settingsNotice)
-        val appearanceContent = section(settingsContent, "Appearance", "Choose between the light and dark app themes.")
-        themeOptions = RadioGroup(this).apply {
-            orientation = RadioGroup.HORIZONTAL
-            val light = RadioButton(this@MainActivity).apply {
-                text = "Light theme"
-                setTextColor(primaryText)
-                id = View.generateViewId()
-                styleChoice(this)
-            }
-            val dark = RadioButton(this@MainActivity).apply {
-                text = "Dark theme"
-                setTextColor(primaryText)
-                id = View.generateViewId()
-                styleChoice(this)
-            }
-            addView(light, RadioGroup.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            addView(dark, RadioGroup.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            check(if (darkTheme) dark.id else light.id)
-            setOnCheckedChangeListener { _, checkedId ->
-                val useDarkTheme = checkedId == dark.id
-                if (useDarkTheme != darkTheme) {
-                    prefs.edit().putBoolean("darkTheme", useDarkTheme).apply()
-                    recreate()
-                }
-            }
-        }
-        appearanceContent.addView(themeOptions)
+        val appearanceContent = section(settingsContent, "Appearance", "Choose your accent colour.")
         val accentNames = linkedMapOf(
             "terracotta" to ("Terracotta" to Color.rgb(163, 101, 80)),
             "blue" to ("Blue" to Color.rgb(76, 120, 168)),
@@ -312,7 +285,13 @@ class MainActivity : Activity() {
                         }
                     }
                 }
-                addView(swatch, LinearLayout.LayoutParams(dp(36), dp(36)))
+                val cell = FrameLayout(this@MainActivity).apply {
+                    setPadding(dp(6), 0, dp(6), 0)
+                    addView(swatch, FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, dp(36), Gravity.CENTER
+                    ))
+            }
+                addView(cell, LinearLayout.LayoutParams(0, dp(48), 1f))
             }
         }
         appearanceContent.addView(accentOptions)
@@ -838,12 +817,6 @@ class MainActivity : Activity() {
         }
         paceTargetMinutes.isEnabled = !running
         paceTargetSeconds.isEnabled = !running
-        themeOptions.isEnabled = !running
-        for (i in 0 until themeOptions.childCount) {
-            val choice = themeOptions.getChildAt(i) as? RadioButton ?: continue
-            choice.isEnabled = !running
-            choice.setTextColor(if (running) mutedText else primaryText)
-        }
         accentOptions.isEnabled = !running
         for (i in 0 until accentOptions.childCount) {
             accentOptions.getChildAt(i).isEnabled = !running
