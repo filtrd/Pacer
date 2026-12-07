@@ -55,7 +55,6 @@ class MainActivity : Activity() {
     private val activeTrackColor get() = if (darkTheme) Color.rgb(83, 94, 99) else Color.rgb(210, 215, 217)
     private val dragHighlight get() = if (darkTheme) Color.rgb(73, 52, 45) else Color.rgb(248, 237, 232)
     private val sliderThumbColor get() = if (darkTheme) Color.rgb(143, 169, 184) else Color.rgb(83, 107, 120)
-    private lateinit var timeEnabled: CheckBox
     private lateinit var distanceEnabled: CheckBox
     private lateinit var announceTime: CheckBox
     private lateinit var announceDistance: CheckBox
@@ -69,11 +68,11 @@ class MainActivity : Activity() {
     private lateinit var themeOptions: RadioGroup
     private lateinit var accentOptions: LinearLayout
     private var distanceUnit = "km"
-    private lateinit var timeSlider: SeekBar
+    private lateinit var paceWarningSlider: SeekBar
     private lateinit var distanceSlider: SeekBar
     private lateinit var paceTargetMinutes: NumberPicker
     private lateinit var paceTargetSeconds: NumberPicker
-    private lateinit var timeValue: TextView
+    private lateinit var paceWarningValue: TextView
     private lateinit var distanceValue: TextView
     private lateinit var paceTargetUnit: TextView
     private lateinit var startButton: Button
@@ -371,6 +370,33 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             addView(pacePickers)
         }.also(::addSectionSpacing))
+        paceTargetEnabled = option("Pace warning", "paceTargetEnabled")
+        val initialPaceWarningSeconds = ((prefs.getString("timeInterval", "05:00") ?: "05:00")
+            .split(":").let { parts ->
+                (parts.getOrNull(0)?.toIntOrNull() ?: 5) * 60 +
+                    (parts.getOrNull(1)?.toIntOrNull() ?: 0)
+            }).coerceIn(30, 900).let { ((it + 15) / 30) * 30 }
+        paceWarningValue = label(formatTimeInterval(initialPaceWarningSeconds), 16f, valueText)
+        paceWarningSlider = SeekBar(this).apply {
+            progressDrawable = sliderTrack()
+            thumbTintList = android.content.res.ColorStateList.valueOf(sliderThumbColor)
+            max = 29
+            progress = initialPaceWarningSeconds / 30 - 1
+        }
+        paceWarningSlider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                val seconds = (progress + 1) * 30
+                paceWarningValue.text = formatTimeInterval(seconds)
+                if (fromUser) prefs.edit().putString("timeInterval", formatInterval(seconds)).apply()
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        })
+        settingsContent.addView(sliderRow(paceTargetEnabled, paceWarningSlider, paceWarningValue).also(::addSectionSpacing))
+        paceTargetEnabled.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean("paceTargetEnabled", checked).apply()
+            updateIntervalControls(prefs.getBoolean("running", false))
+        }
         section(settingsContent, "Run Detection", "When enabled, Pacer automatically pauses when you stop and resumes when you start moving again.")
         detectStopping = CheckBox(this).apply {
             text = "Automatically pause when stopped"
@@ -383,9 +409,7 @@ class MainActivity : Activity() {
         }
         settingsContent.addView(detectStopping)
         addSectionSpacing(detectStopping)
-        section(settingsContent, "Announcements", "Choose which run details are spoken. Drag the handle to change their announcement order.")
-        paceTargetEnabled = option("Pace time", "paceTargetEnabled")
-        settingsContent.addView(paceTargetEnabled.also(::addSectionSpacing))
+        section(settingsContent, "Run Updates", "Choose which run details are spoken. Drag the handle to change their announcement order.")
         settingsContent.addView(View(this).apply {
             setBackgroundColor(activeTrackColor)
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
@@ -412,44 +436,6 @@ class MainActivity : Activity() {
         renderAnnouncementOrder()
         settingsContent.addView(announcementOrderContainer)
         addSectionSpacing(announcementOrderContainer)
-        section(settingsContent, "Announcements Intervals", "Choose how often updates are spoken. Time and distance intervals can be used separately or together.")
-
-        timeEnabled = CheckBox(this).apply {
-            text = "Time interval"
-            setTextColor(primaryText)
-            styleChoice(this)
-            isChecked = prefs.getBoolean("timeEnabled", true)
-        }
-        val savedInterval = prefs.getString("timeInterval", "5") ?: "5"
-        val savedUnit = prefs.getString("timeUnit", "minutes") ?: "minutes"
-        val savedSeconds = savedInterval.toLongOrNull()?.let {
-            if (savedUnit == "seconds") it else it * 60
-        } ?: savedInterval.split(":").let { parts ->
-            (parts.getOrNull(0)?.toLongOrNull() ?: 5L) * 60 +
-                (parts.getOrNull(1)?.toLongOrNull() ?: 0L)
-        }
-        val initialSeconds = ((savedSeconds.coerceIn(30, 900) + 15) / 30 * 30).toInt()
-        timeValue = label(formatTimeInterval(initialSeconds), 16f, valueText)
-        timeSlider = SeekBar(this).apply {
-            progressDrawable = sliderTrack()
-            thumbTintList = android.content.res.ColorStateList.valueOf(sliderThumbColor)
-            max = 29
-            progress = initialSeconds / 30 - 1
-        }
-        timeSlider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                timeValue.text = formatTimeInterval((progress + 1) * 30)
-                if (fromUser) prefs.edit().putString("timeInterval", formatInterval((progress + 1) * 30)).apply()
-            }
-            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
-        })
-        settingsContent.addView(sliderRow(timeEnabled, timeSlider, timeValue).also(::addSectionSpacing))
-        timeEnabled.setOnCheckedChangeListener { _, checked ->
-            prefs.edit().putBoolean("timeEnabled", checked).apply()
-            updateIntervalControls(prefs.getBoolean("running", false))
-        }
-
         distanceEnabled = CheckBox(this).apply {
             text = "Distance interval"
             setTextColor(primaryText)
@@ -703,11 +689,10 @@ class MainActivity : Activity() {
         }
 
     private fun startRun() {
-        val intervalSeconds = (timeSlider.progress + 1) * 30L
+        val paceWarningSeconds = (paceWarningSlider.progress + 1) * 30L
         val kilometres = (distanceSlider.progress + 1) / 2f
-        if ((timeEnabled.isChecked && intervalSeconds <= 0) ||
-            (distanceEnabled.isChecked && kilometres <= 0f) ||
-            (!timeEnabled.isChecked && !distanceEnabled.isChecked && !paceTargetEnabled.isChecked && !announceSplit.isChecked) ||
+        if ((distanceEnabled.isChecked && kilometres <= 0f) ||
+            (!distanceEnabled.isChecked && !paceTargetEnabled.isChecked && !announceSplit.isChecked) ||
             (!announceTime.isChecked && !announceDistance.isChecked && !announcePace.isChecked && !announceSplit.isChecked && !paceTargetEnabled.isChecked)
         ) {
             Toast.makeText(this, "Set a valid interval and select something to announce.", Toast.LENGTH_SHORT).show()
@@ -736,7 +721,6 @@ class MainActivity : Activity() {
         }
         prefs.edit()
             .putString("distanceUnit", distanceUnit)
-            .putBoolean("timeEnabled", timeEnabled.isChecked)
             .putBoolean("distanceEnabled", distanceEnabled.isChecked)
             .putBoolean("announceTime", announceTime.isChecked)
             .putBoolean("announceDistance", announceDistance.isChecked)
@@ -745,13 +729,11 @@ class MainActivity : Activity() {
             .putBoolean("paceTargetEnabled", paceTargetEnabled.isChecked)
             .putBoolean("detectStopping", detectStopping.isChecked)
             .putInt("paceTargetSeconds", selectedPaceTargetSeconds())
-            .putString("timeInterval", formatInterval(intervalSeconds.toInt()))
-            .remove("timeUnit")
+            .putString("timeInterval", formatInterval(paceWarningSeconds.toInt()))
             .putString("distanceInterval", kilometres.toString())
             .apply()
         val intent = Intent(this, RunService::class.java).setAction(RunService.ACTION_START)
-            .putExtra("timeEnabled", timeEnabled.isChecked)
-            .putExtra("timeSeconds", intervalSeconds)
+            .putExtra("paceWarningSeconds", paceWarningSeconds)
             .putExtra("distanceEnabled", distanceEnabled.isChecked)
             .putExtra("distanceKm", kilometres)
             .putExtra("distanceMiles", distanceUnit == "miles")
@@ -807,12 +789,12 @@ class MainActivity : Activity() {
         (getSystemService(LOCATION_SERVICE) as LocationManager).isProviderEnabled(LocationManager.GPS_PROVIDER)
 
     private fun updateIntervalControls(running: Boolean) {
-        val timeActive = !running && timeEnabled.isChecked
+        val paceWarningActive = !running && paceTargetEnabled.isChecked
         val distanceActive = !running && distanceEnabled.isChecked
-        timeSlider.isEnabled = timeActive
-        timeSlider.progressBackgroundTintList = android.content.res.ColorStateList.valueOf(if (timeActive) activeTrackColor else controlSurface)
-        timeValue.isEnabled = timeActive
-        timeValue.setTextColor(if (timeActive) valueText else mutedText)
+        paceWarningSlider.isEnabled = paceWarningActive
+        paceWarningSlider.progressBackgroundTintList = android.content.res.ColorStateList.valueOf(if (paceWarningActive) activeTrackColor else controlSurface)
+        paceWarningValue.isEnabled = paceWarningActive
+        paceWarningValue.setTextColor(if (paceWarningActive) valueText else mutedText)
         distanceSlider.isEnabled = distanceActive
         distanceSlider.progressBackgroundTintList = android.content.res.ColorStateList.valueOf(if (distanceActive) activeTrackColor else controlSurface)
         distanceValue.isEnabled = distanceActive
@@ -827,8 +809,6 @@ class MainActivity : Activity() {
             else -> "Start"
         }
         runPrompt.text = if (running) "Just run" else "Ready?"
-        timeEnabled.isEnabled = !running
-        timeEnabled.setTextColor(if (running) mutedText else primaryText)
         distanceEnabled.isEnabled = !running
         distanceEnabled.setTextColor(if (running) mutedText else primaryText)
         updateIntervalControls(running)
