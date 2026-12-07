@@ -327,7 +327,7 @@ class MainActivity : Activity() {
         }
         settingsContent.addView(unitOptions)
         addSectionSpacing(unitOptions)
-        section(settingsContent, "Pace", "Set your target pace. Enable Pace time under Announcements to hear when your average pace moves away from this target.")
+        section(settingsContent, "Pace", "Set your target pace and enable Pace warning to hear when your average pace moves away from this target.")
         val initialTarget = prefs.getInt("paceTargetSeconds", 330).coerceIn(180, 600)
         val pickerContext = android.view.ContextThemeWrapper(
             this,
@@ -371,7 +371,7 @@ class MainActivity : Activity() {
             addView(pacePickers)
         }.also(::addSectionSpacing))
         paceTargetEnabled = option("Pace warning", "paceTargetEnabled")
-        val initialPaceWarningSeconds = ((prefs.getString("timeInterval", "05:00") ?: "05:00")
+        val initialPaceWarningSeconds = ((prefs.getString("paceWarningInterval", prefs.getString("timeInterval", "05:00")) ?: "05:00")
             .split(":").let { parts ->
                 (parts.getOrNull(0)?.toIntOrNull() ?: 5) * 60 +
                     (parts.getOrNull(1)?.toIntOrNull() ?: 0)
@@ -387,7 +387,7 @@ class MainActivity : Activity() {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 val seconds = (progress + 1) * 30
                 paceWarningValue.text = formatTimeInterval(seconds)
-                if (fromUser) prefs.edit().putString("timeInterval", formatInterval(seconds)).apply()
+                if (fromUser) prefs.edit().putString("paceWarningInterval", formatInterval(seconds)).remove("timeInterval").remove("timeUnit").apply()
             }
             override fun onStartTrackingTouch(seekBar: SeekBar?) {}
             override fun onStopTrackingTouch(seekBar: SeekBar?) {}
@@ -616,7 +616,7 @@ class MainActivity : Activity() {
     private fun formatDistanceInterval(value: Float) =
         "%.1f %s".format(java.util.Locale.US, value, if (distanceUnit == "miles") "miles" else "km")
 
-    private fun formatTimeInterval(seconds: Int) = "${formatInterval(seconds)} min"
+    private fun formatTimeInterval(seconds: Int) = formatInterval(seconds)
 
     private fun updateUnitLabels() {
         distanceValue.text = formatDistanceInterval((distanceSlider.progress + 1) / 2f)
@@ -729,7 +729,9 @@ class MainActivity : Activity() {
             .putBoolean("paceTargetEnabled", paceTargetEnabled.isChecked)
             .putBoolean("detectStopping", detectStopping.isChecked)
             .putInt("paceTargetSeconds", selectedPaceTargetSeconds())
-            .putString("timeInterval", formatInterval(paceWarningSeconds.toInt()))
+            .putString("paceWarningInterval", formatInterval(paceWarningSeconds.toInt()))
+            .remove("timeInterval")
+            .remove("timeUnit")
             .putString("distanceInterval", kilometres.toString())
             .apply()
         val intent = Intent(this, RunService::class.java).setAction(RunService.ACTION_START)
