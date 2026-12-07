@@ -69,7 +69,7 @@ class RunService : Service(), LocationListener {
     private var elapsedBeforePause = 0L
     private var distance = 0.0
     private var lastLocation: Location? = null
-    private var timeInterval = 0L
+    private var paceWarningInterval = 0L
     private var distanceInterval = 0.0
     private var distanceMiles = false
     private var announceTime = true
@@ -84,7 +84,7 @@ class RunService : Service(), LocationListener {
     private var paceTargetSeconds = 330
     private var lastPaceStatus = 0
     private var pendingPaceWarning: String? = null
-    private var nextTime = 0L
+    private var nextPaceWarning = 0L
     private var nextDistance = 0.0
     private var nextSplitDistance = 0.0
     private var lastSplitElapsed = 0L
@@ -142,8 +142,7 @@ class RunService : Service(), LocationListener {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> {
-                timeInterval = if (intent.getBooleanExtra("timeEnabled", false))
-                    intent.getLongExtra("timeSeconds", 300) * 1000L else 0L
+                paceWarningInterval = intent.getLongExtra("paceWarningSeconds", 300) * 1000L
                 distanceMiles = intent.getBooleanExtra("distanceMiles", false)
                 distanceInterval = if (intent.getBooleanExtra("distanceEnabled", false))
                     intent.getFloatExtra("distanceKm", 1f).toDouble() * if (distanceMiles) 1609.344 else 1000.0 else 0.0
@@ -183,7 +182,7 @@ class RunService : Service(), LocationListener {
         distance = 0.0
         elapsedBeforePause = 0L
         startTime = SystemClock.elapsedRealtime()
-        nextTime = timeInterval
+        nextPaceWarning = paceWarningInterval
         nextDistance = distanceInterval
         nextSplitDistance = distanceUnitMetres()
         lastSplitElapsed = 0L
@@ -352,12 +351,18 @@ class RunService : Service(), LocationListener {
     }
 
     private fun checkAnnouncements() {
-        val (timeDue, nextTimeValue) = advanceTimeInterval(elapsed(), timeInterval, nextTime)
-        nextTime = nextTimeValue
-        val (distanceDue, nextDistanceValue) = advanceDistanceInterval(distance, distanceInterval, nextDistance)
+        val (paceWarningDue, nextPaceWarningValue) =
+            advanceTimeInterval(elapsed(), paceWarningInterval, nextPaceWarning)
+        nextPaceWarning = nextPaceWarningValue
+        if (paceWarningDue && paceTargetEnabled) checkPaceTarget()
+
+        val (distanceDue, nextDistanceValue) =
+            advanceDistanceInterval(distance, distanceInterval, nextDistance)
         nextDistance = nextDistanceValue
-        if (timeDue || distanceDue || pendingSplitAnnouncements.isNotEmpty()) speakUpdate()
-        checkPaceTarget()
+        val runUpdatesDue = distanceDue || pendingSplitAnnouncements.isNotEmpty()
+        if (runUpdatesDue || (paceWarningDue && pendingPaceWarning != null)) {
+            speakUpdate(runUpdatesDue, paceWarningDue)
+        }
     }
 
     private fun advanceTimeInterval(current: Long, interval: Long, next: Long): Pair<Boolean, Long> {
@@ -425,31 +430,35 @@ class RunService : Service(), LocationListener {
         tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
     }
 
-    private fun speakUpdate() {
+    private fun speakUpdate(includeRunUpdates: Boolean, includePaceWarning: Boolean) {
         if (!ttsReady) return
-        val runMetrics = metrics()
-        val seconds = runMetrics.elapsedMillis / 1000
-        val measuredDistance = runMetrics.distanceUnits
-        val pace = runMetrics.paceSeconds / 60.0
         val parts = mutableListOf<String>()
-        val announcements = mapOf(
-            "time" to if (announceTime) "Time: " + (seconds / 60) + " minutes " + (seconds % 60) + " seconds" else null,
-            "split" to pendingSplitAnnouncements.takeIf { it.isNotEmpty() }?.joinToString(". "),
-            "distance" to if (announceDistance) "Distance: " + "%.2f".format(Locale.US, measuredDistance) + if (distanceMiles) " miles" else " kilometres" else null,
-            "pace" to if (announcePace) {
-                if (pace > 0) "Average pace: " + pace.toInt() + " minutes " +
-                    ((pace * 60).toInt() % 60) + if (distanceMiles) " seconds per mile" else " seconds per kilometre"
-                else "Pace not available yet"
-            } else null
-        )
-        announcementOrder.forEach { key -> announcements[key]?.let { parts.add(it) } }
-        pendingPaceWarning?.let { parts.add("Pace warning: $it") }
+        if (includeRunUpdates) {
+            val runMetrics = metrics()
+            val seconds = runMetrics.elapsedMillis / 1000
+            val measuredDistance = runMetrics.distanceUnits
+            val pace = runMetrics.paceSeconds / 60.0
+            val announcements = mapOf(
+                "time" to if (announceTime) "Time: " + (seconds / 60) + " minutes " + (seconds % 60) + " seconds" else null,
+                "split" to pendingSplitAnnouncements.takeIf { it.isNotEmpty() }?.joinToString(". "),
+                "distance" to if (announceDistance) "Distance: " + "%.2f".format(Locale.US, measuredDistance) + if (distanceMiles) " miles" else " kilometres" else null,
+                "pace" to if (announcePace) {
+                    if (pace > 0) "Average pace: " + pace.toInt() + " minutes " +
+                        ((pace * 60).toInt() % 60) + if (distanceMiles) " seconds per mile" else " seconds per kilometre"
+                    else "Pace not available yet"
+                } else null
+            )
+            announcementOrder.forEach { key -> announcements[key]?.let { parts.add(it) } }
+        }
+        if (includePaceWarning) {
+            pendingPaceWarning?.let { parts.add("Pace warning: $it") }
+        }
         if (parts.isNotEmpty()) {
             audioManager.requestAudioFocus(audioFocusRequest)
             tts?.speak(parts.joinToString(". ") + ".",
                 TextToSpeech.QUEUE_FLUSH, null, "pacer_update")
-            pendingSplitAnnouncements.clear()
-            pendingPaceWarning = null
+            if (includeRunUpdates) pendingSplitAnnouncements.clear()
+            if (includePaceWarning) pendingPaceWarning = null
         }
     }
 
