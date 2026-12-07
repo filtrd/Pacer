@@ -364,6 +364,17 @@ class MainActivity : Activity() {
             descendantFocusability = NumberPicker.FOCUS_BLOCK_DESCENDANTS
         }
         paceTargetSeconds.maxValue = if (paceTargetMinutes.value == 10) 0 else 59
+        listOf(paceTargetMinutes, paceTargetSeconds).forEach { picker ->
+            picker.setOnTouchListener { view, event ->
+                when (event.action) {
+                    MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE ->
+                        view.parent?.requestDisallowInterceptTouchEvent(true)
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
+                        view.parent?.requestDisallowInterceptTouchEvent(false)
+                }
+                false
+            }
+        }
         styleNumberPicker(paceTargetMinutes)
         styleNumberPicker(paceTargetSeconds)
         paceTargetMinutes.setOnValueChangedListener { _, _, value ->
