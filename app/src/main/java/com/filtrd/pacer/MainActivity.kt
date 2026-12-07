@@ -293,6 +293,7 @@ class MainActivity : Activity() {
         accentOptions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
+            minimumHeight = dp(48)
             accentNames.forEach { (key, option) ->
                 val (name, color) = option
                 val swatch = View(this@MainActivity).apply {
