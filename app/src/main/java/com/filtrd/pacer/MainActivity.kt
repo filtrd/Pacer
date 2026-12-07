@@ -327,7 +327,6 @@ class MainActivity : Activity() {
         }
         settingsContent.addView(unitOptions)
         addSectionSpacing(unitOptions)
-        section(settingsContent, "Run Detection", "When enabled, Pacer automatically pauses when you stop and resumes when you start moving again.")
         detectStopping = CheckBox(this).apply {
             text = "Automatically pause when stopped"
             setTextColor(primaryText)
