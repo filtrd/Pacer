@@ -528,8 +528,8 @@ class MainActivity : Activity() {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                addView(title, LinearLayout.LayoutParams(0, dp(48), 1f))
                 addView(check, LinearLayout.LayoutParams(dp(56), dp(48)))
+                addView(title, LinearLayout.LayoutParams(0, dp(48), 1f))
                 addView(handle, LinearLayout.LayoutParams(dp(48), dp(48)))
                 tag = key
             }
@@ -629,14 +629,14 @@ class MainActivity : Activity() {
     private fun switchRow(check: Switch) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
+        addView(check, LinearLayout.LayoutParams(dp(56), dp(48)))
         addView(label(check.tag as String, 16f, primaryText),
             LinearLayout.LayoutParams(0, dp(48), 1f))
-        addView(check, LinearLayout.LayoutParams(dp(56), dp(48)))
     }
 
     private fun setSwitchEnabled(check: Switch, enabled: Boolean) {
         check.isEnabled = enabled
-        (check.parent as? LinearLayout)?.getChildAt(0)?.let { title ->
+        (check.parent as? LinearLayout)?.getChildAt(1)?.let { title ->
             (title as? TextView)?.setTextColor(if (enabled) primaryText else mutedText)
         }
     }
@@ -833,8 +833,8 @@ class MainActivity : Activity() {
         setSwitchEnabled(detectStopping, !running)
         for (i in 0 until announcementOrderContainer.childCount) {
             val row = announcementOrderContainer.getChildAt(i) as? LinearLayout ?: continue
-            val title = row.getChildAt(0) as? TextView ?: continue
-            val check = row.getChildAt(1) as? Switch ?: continue
+            val check = row.getChildAt(0) as? Switch ?: continue
+            val title = row.getChildAt(1) as? TextView ?: continue
             val handle = row.getChildAt(2)
             check.isEnabled = !running
             title.setTextColor(if (running) mutedText else primaryText)
