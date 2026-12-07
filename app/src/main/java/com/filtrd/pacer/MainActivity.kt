@@ -703,7 +703,7 @@ class MainActivity : Activity() {
                     addView(check, LinearLayout.LayoutParams(0, dp(48), 1f))
                 }, LinearLayout.LayoutParams(0, dp(48), 1f))
                 value.gravity = Gravity.END or Gravity.CENTER_VERTICAL
-                value.setPadding(0, 0, dp(16), 0)
+                value.setPadding(0, 0, 0, 0)
                 addView(value, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)))
             })
             slider.setPadding(0, slider.paddingTop, 0, slider.paddingBottom)
