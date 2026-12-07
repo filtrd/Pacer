@@ -267,7 +267,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        settingsContent.addView(themeOptions)
+        settingsContent.addView(optionBlock(themeOptions))
         val accentNames = linkedMapOf(
             "terracotta" to ("Terracotta" to Color.rgb(163, 101, 80)),
             "blue" to ("Blue" to Color.rgb(76, 120, 168)),
@@ -305,7 +305,7 @@ class MainActivity : Activity() {
                 })
             }
         }
-        settingsContent.addView(accentOptions)
+        settingsContent.addView(optionBlock(accentOptions))
         addSectionSpacing(accentOptions)
         section(settingsContent, "Other Settings", "Choose your distance units. Enable Auto pause to pause automatically when stopped.")
         distanceUnit = prefs.getString("distanceUnit", "km") ?: "km"
@@ -324,10 +324,10 @@ class MainActivity : Activity() {
                 updateUnitLabels()
             }
         }
-        settingsContent.addView(unitOptions)
+        settingsContent.addView(optionBlock(unitOptions))
         addSectionSpacing(unitOptions)
         detectStopping = option("Auto pause", "detectStopping")
-        settingsContent.addView(switchRow(detectStopping))
+        settingsContent.addView(optionBlock(switchRow(detectStopping)))
         addSectionSpacing(detectStopping)
         section(settingsContent, "Pace warnings", "Set your target pace and enable Pace warning to hear when your average pace moves away from this target.")
         val initialTarget = prefs.getInt("paceTargetSeconds", 330).coerceIn(180, 600)
@@ -372,7 +372,7 @@ class MainActivity : Activity() {
         settingsContent.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(pacePickers)
-        }.also(::addSectionSpacing))
+        }.let(::optionBlock).also(::addSectionSpacing))
         paceTargetEnabled = option("Pace warning", "paceTargetEnabled")
         val initialPaceWarningSeconds = ((prefs.getString("paceWarningInterval", prefs.getString("timeInterval", "05:00")) ?: "05:00")
             .split(":").let { parts ->
@@ -395,7 +395,7 @@ class MainActivity : Activity() {
             override fun onStartTrackingTouch(seekBar: SeekBar?) {}
             override fun onStopTrackingTouch(seekBar: SeekBar?) {}
         })
-        settingsContent.addView(sliderRow(paceTargetEnabled, paceWarningSlider, paceWarningValue).also(::addSectionSpacing))
+        settingsContent.addView(optionBlock(sliderRow(paceTargetEnabled, paceWarningSlider, paceWarningValue)).also(::addSectionSpacing))
         paceTargetEnabled.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean("paceTargetEnabled", checked).apply()
             updateIntervalControls(prefs.getBoolean("running", false))
@@ -416,7 +416,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
         }
         renderAnnouncementOrder()
-        settingsContent.addView(announcementOrderContainer)
+        settingsContent.addView(optionBlock(announcementOrderContainer))
         addSectionSpacing(announcementOrderContainer)
         settingsContent.addView(View(this).apply {
             setBackgroundColor(mutedText)
@@ -449,7 +449,7 @@ class MainActivity : Activity() {
             override fun onStartTrackingTouch(seekBar: SeekBar?) {}
             override fun onStopTrackingTouch(seekBar: SeekBar?) {}
         })
-        settingsContent.addView(sliderRow(distanceEnabled, distanceSlider, distanceValue).also(::addSectionSpacing))
+        settingsContent.addView(optionBlock(sliderRow(distanceEnabled, distanceSlider, distanceValue)).also(::addSectionSpacing))
         distanceEnabled.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean("distanceEnabled", checked).apply()
             updateIntervalControls(prefs.getBoolean("running", false))
@@ -457,6 +457,10 @@ class MainActivity : Activity() {
         updateIntervalControls(prefs.getBoolean("running", false))
 
         settingsContent.addView(space(24))
+    }
+
+    private fun optionBlock(view: View) = view.apply {
+        setPadding(dp(14), paddingTop, dp(6), paddingBottom)
     }
 
     private fun addSectionSpacing(view: View) {
