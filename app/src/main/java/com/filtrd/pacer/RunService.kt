@@ -22,6 +22,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import java.util.Locale
+import kotlin.math.roundToInt
 
 class RunService : Service(), LocationListener {
     private data class RunMetrics(
@@ -86,6 +87,8 @@ class RunService : Service(), LocationListener {
     private var currentSpeedMetresPerSecond = 0f
     private var pendingPaceWarning: String? = null
     private var nextPaceWarning = 0L
+    private var paceWarningStartElapsed = 0L
+    private var paceWarningStartDistance = 0.0
     private var nextDistance = 0.0
     private var nextSplitDistance = 0.0
     private var lastSplitElapsed = 0L
@@ -187,6 +190,8 @@ class RunService : Service(), LocationListener {
         elapsedBeforePause = 0L
         startTime = SystemClock.elapsedRealtime()
         nextPaceWarning = paceWarningInterval
+        paceWarningStartElapsed = 0L
+        paceWarningStartDistance = 0.0
         nextDistance = distanceInterval
         nextSplitDistance = distanceUnitMetres()
         lastSplitElapsed = 0L
@@ -357,10 +362,11 @@ class RunService : Service(), LocationListener {
     }
 
     private fun checkAnnouncements() {
+        val currentElapsed = elapsed()
         val (paceWarningDue, nextPaceWarningValue) =
-            advanceTimeInterval(elapsed(), paceWarningInterval, nextPaceWarning)
+            advanceTimeInterval(currentElapsed, paceWarningInterval, nextPaceWarning)
         nextPaceWarning = nextPaceWarningValue
-        if (paceWarningDue && paceTargetEnabled) checkPaceTarget()
+        if (paceWarningDue) checkPaceTarget(currentElapsed)
 
         val (distanceDue, nextDistanceValue) =
             advanceDistanceInterval(distance, distanceInterval, nextDistance)
@@ -398,16 +404,33 @@ class RunService : Service(), LocationListener {
         }
     }
 
-    private fun checkPaceTarget() {
+    private fun checkPaceTarget(currentElapsed: Long) {
         pendingPaceWarning = null
-        if (!paceTargetEnabled || distance <= MIN_DISTANCE_FOR_PACE_METRES ||
-            currentSpeedMetresPerSecond <= 0f) return
-        val paceSeconds = distanceUnitMetres() / currentSpeedMetresPerSecond
-        val difference = kotlin.math.abs(paceSeconds - paceTargetSeconds).toInt()
+        val intervalElapsed = currentElapsed - paceWarningStartElapsed
+        val intervalDistance = distance - paceWarningStartDistance
+        paceWarningStartElapsed = currentElapsed
+        paceWarningStartDistance = distance
+
+        if (!paceTargetEnabled || intervalElapsed <= 0L ||
+            intervalDistance <= MIN_DISTANCE_FOR_PACE_METRES) return
+
+        val paceSeconds = intervalElapsed / 1000.0 / (intervalDistance / distanceUnitMetres())
+        val difference = kotlin.math.abs(paceSeconds - paceTargetSeconds).roundToInt()
         pendingPaceWarning = when {
             difference == 0 -> "On target."
-            paceSeconds < paceTargetSeconds -> "$difference seconds faster."
-            else -> "$difference seconds slower."
+            paceSeconds < paceTargetSeconds -> "${formatPaceDifference(difference)} faster."
+            else -> "${formatPaceDifference(difference)} slower."
+        }
+    }
+
+    private fun formatPaceDifference(seconds: Int): String {
+        if (seconds < 60) return "$seconds seconds"
+        val minutes = seconds / 60
+        val remainingSeconds = seconds % 60
+        return if (remainingSeconds == 0) {
+            "$minutes ${if (minutes == 1) "minute" else "minutes"}"
+        } else {
+            "$minutes ${if (minutes == 1) "minute" else "minutes"} $remainingSeconds seconds"
         }
     }
 
